@@ -1,0 +1,33 @@
+name: LAB 5E - Base Image Signature Gate
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: chainguard
+            image: cgr.dev/chainguard/python@sha256:132d5a4bcae283946e429b5f727acd8e13188c56d8cc0dc86a9c4e4c7be50797
+          - variant: standard
+            image: docker.io/library/python:3.15.2-slim
+    name: verify (${{ matrix.variant }})
+    steps:
+      - name: Install Cosign
+        uses: sigstore/cosign-installer@v4.0.0
+      - name: Verify trusted base image signer
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: |
+          cosign verify \
+            --certificate-oidc-issuer=https://token.actions.githubusercontent.com \
+            --certificate-identity=https://github.com/chainguard-images/images/.github/workflows/release.yaml@refs/heads/main \
+            "$IMAGE"
+      - name: Next pipeline stage
+        run: echo "Signature verified - build permitted."
