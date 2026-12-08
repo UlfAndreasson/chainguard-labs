@@ -1,4 +1,4 @@
-name: LAB 4 - Supply Chain CI
+Xname: LAB 4 - Supply Chain CI
 
 on:
   workflow_dispatch:
@@ -56,7 +56,7 @@ jobs:
 
       - name: Runtime test
         run: |
-          curl --fail --retry 15 --retry-connrefused \
+          curl --fail --retry 15 --retry-all-errors --retry-delay 2 \
             http://127.0.0.1:8080/health
 
           docker exec lab4-test python --version
