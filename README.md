@@ -694,7 +694,7 @@ Inspect available tools and repository status. Use existing lab4 application sou
 
 ### D - Chainguard Checks (next)
 
-Create .chainguard/ci.yaml on a separate branch, validate configuration with chainctl checks validate, then open a pull request. First tests: compile Python source without dependencies, and compare outbound HTTPS to the same public host with default-deny network vs explicit egress allowlist. No credentials needed. Inspect actual network activity in Checks logs to establish denial rather than assuming any curl failure proves policy. No branch protection or merge changes planned. Results pending.
+Create .chainguard/ci.yaml on a separate branch, validate configuration with chainctl checks validate, then open a pull request. First tests: compile Python source without dependencies, and compare outbound HTTPS to the same public host with default-deny network vs explicit egress allowlist. No credentials needed. Inspect actual network activity in Checks logs to establish denial rather than assuming any curl failure proves policy. No branch protection or merge changes planned. Local chainctl checks validate and explain succeeded: one environment, three presubmit checks, explicit pypi.org egress for network-allowed. Environment dependencies unresolved at local validation (no lock; admission-locked). Branch lab7-chainguard-checks pushed, PR #1 opened: https://github.com/UlfAndreasson/chainguard-labs/pull/1. Actual Checks execution pending confirmation. One uncommitted local change reported; inspect before further commits.
 
 References: https://edu.chainguard.dev/chainguard/checks/getting-started/ and https://edu.chainguard.dev/chainguard/workspaces/getting-started/.
 
