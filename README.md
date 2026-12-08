@@ -609,7 +609,13 @@ Lab 4 complete: CI build and runtime tests, HIGH/CRITICAL CVE gate, local verifi
 
 ## Lab 5 - Signing, attestations, SBOM and SLSA
 
-Plan: verify signatures and attestations on a digest-pinned public Chainguard Python base image with cosign. Compare a standard base against the same expected Chainguard signer. Then investigate build provenance and signing of our own application separately. No new verification results yet.
+Plan: verify signatures and attestations on a digest-pinned public Chainguard Python base image with cosign. Compare a standard base against the same expected Chainguard signer. Then investigate build provenance and signing of our own application separately. ### A - Verify public base image signature
+
+Installed cosign 3.1.6, crane 0.22.1 and jq 1.8.2 on macOS ARM64.
+
+Initial digest lookup failed: zsh interpreted the unbraced variable in "$CG_REPO:latest" as a parameter modifier and requested chainguard/pythonatest. Crane also reported no matching registry credentials. This left CG_DIGEST empty, so cosign could not parse the image reference. No signature verification took place.
+
+Retry using a literal image reference or "${CG_REPO}:latest"; configure the Docker credential helper if the correct registry request still needs authentication. Keep verification tied to the exact digest and expected signer. Results pending.
 
 
 
