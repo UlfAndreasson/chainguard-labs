@@ -562,7 +562,17 @@ Standard findings: msgpack 1.1.2 (3 HIGH), openssl 3.5.9-1~deb13u1 (3 HIGH), url
 
 ### C - Library verification (next)
 
-Created separate lab4-libraries.yml workflow from working 4A. Exports both CI-built AMD64 images with docker save and uploads archives as private workflow artifacts with one-day retention. Plan: download them and verify locally with chainctl libraries verify. CI-side authenticated chainctl verification not demonstrated yet; OIDC identity/API authorization would be needed for normal unattended API use. Results pending.
+Created separate lab4-libraries.yml workflow from working 4A. Exports both CI-built AMD64 images with docker save and uploads archives as private workflow artifacts with one-day retention. Plan: download them and verify locally with chainctl libraries verify. CI-side authenticated chainctl verification not demonstrated yet; OIDC identity/API authorization would be needed for normal unattended API use.
+
+[Workflow run #1](https://github.com/UlfAndreasson/chainguard-labs/actions/runs/48158433554): both builds and archive uploads succeeded (standard 35 s, cg-full 52 s; workflow 57 s). Artifacts: lab4-standard 47.7 MB, lab4-cg-full 28.9 MB. Both confirmed present and unexpired. First download without a run ID returned "no valid artifacts found to download"; verification then failed because the local TAR files were missing.
+
+Retry with explicit repository and run ID:
+
+```bash
+gh run download 48158433554 -R UlfAndreasson/chainguard-labs -D ~/chainguard-lab/lab4-verification
+```
+
+Local library verification results pending.
 
 
 
