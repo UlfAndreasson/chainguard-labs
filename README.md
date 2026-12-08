@@ -670,13 +670,21 @@ Created lab6/deployments.yaml with namespace lab6, two deployments and two Clust
 
 ### C - Install Kyverno admission controller
 
-Install Kyverno using its Helm chart into a dedicated kyverno namespace on the local kind cluster. Confirm controller deployments and webhook configuration before applying any policy. Installed Kyverno v1.20.0 (chart 3.10.0). All four controller deployments 1/1 Ready, pods Running, zero restarts. Validating and mutating webhook configurations registered. Single replica installation is not HA; legacy kyverno.io policy types deprecated. Installation successful on Kubernetes 1.37; enforcement still to be tested.
+Install Kyverno using its Helm chart into a dedicated kyverno namespace on the local kind cluster. Confirm controller deployments and webhook configuration before applying any policy. Installed Kyverno v1.20.0 (chart 3.10.0). All four controller deployments 1/1 Ready, pods Running, zero restarts. Validating and mutating webhook configurations registered. Single replica installation is not HA; legacy kyverno.io policy types deprecated. Installation successful on Kubernetes 1.37; enforcement tested below.
 
 ![Kyverno installation](screenshots/lab6c-kyverno-install.png)
 
-### D - Signature admission policy (next)
+### D - Signature admission policy
 
-Created lab6/signature-policy.yaml using policies.kyverno.io/v1 NamespacedImageValidatingPolicy in lab6-policy. Deny mode, exact GitHub issuer and Chainguard release subject, Rekor, digest verification. Scope limited to Python image references from cgr.dev/chainguard and Docker Hub in the test namespace; not a universal cluster policy. Existing dashboards unaffected. Use server-side dry-run Pod creation for signed Chainguard base digest vs standard Python; check policy readiness and denial details. Results pending.
+Created lab6/signature-policy.yaml using policies.kyverno.io/v1 NamespacedImageValidatingPolicy in lab6-policy. Deny mode, exact GitHub issuer and Chainguard release subject, Rekor, digest verification. Scope limited to Python image references from cgr.dev/chainguard and Docker Hub in the test namespace; not a universal cluster policy. Existing dashboards unaffected. Policy created successfully and Ready=true, webhook configured. Server-side dry-run signed Chainguard Python digest sha256:132d5a4bcae283946e429b5f727acd8e13188c56d8cc0dc86a9c4e4c7be50797: ALLOW. Standard Python 3.15.2-slim resolved to sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e: DENY by nivpol.validate.kyverno.svc-fail-finegrained-lab6-policy-verify-chainguard-signature. Error: Image must have a trusted Chainguard release signature; failed to verify cosign signatures: no signatures found. Both existing dashboard pods in lab6 remained Running, 1/1 Ready, zero restarts. Dry-run tested real admission without creating pods. Policy does not cover other repositories or namespaces.
+
+Lab 6 complete.
+
+## Lab 7 - Chainguard Checks and Workspaces
+
+Earlier chainctl develop attempt returned an entitlement error. Official setup uses chainctl develop init --parent andreasson.co.uk, requires an owner or limited_owner role, acceptance of preview terms and linking the GitHub account that owns the repository. Enable only if authorized and limit GitHub App installation to the lab repository. No activation or new sessions confirmed yet.
+
+References: https://edu.chainguard.dev/chainguard/checks/getting-started/ and https://edu.chainguard.dev/chainguard/workspaces/getting-started/.
 
 
 
