@@ -285,7 +285,30 @@ Expected or     ba0efaa9...
 Got             90c25a66...
 ```
 
-The two expected hashes match the public PyPI source archive and wheel. The downloaded wheel came from the Chainguard registry. pip correctly stopped the build; the image does not exist yet. Next: regenerate requirements.txt from the Chainguard lockfile and check hashes before rebuilding. Keep --require-hashes enabled. No final container scan yet.
+The two expected hashes match the public PyPI source archive and wheel. The downloaded wheel came from the Chainguard registry. pip correctly stopped the build; the image does not exist yet. Regenerated requirements and ran the Chainguard hash update:
+
+```bash
+uv export --locked --no-emit-project --no-dev -o requirements.txt
+chainctl libraries update-hashes --parent=<org> --replace requirements.txt
+grep -A4 '^blinker==' requirements.txt
+```
+
+```text
+Packages: 9 total, 1 updated, 8 already current, 0 not in Chainguard
+blinker==1.9.0
+  --hash=sha256:7a764058a3b77979337696e03d7d061a61aa6f643154e1ecb11621c8b4b69b45
+  --hash=sha256:90c25a664ba4531a7920db7d7205e2d69b8d1ae9a5c9f56b141572d4ecf82d73
+```
+
+Rebuilt twice successfully on 8 Dec, keeping hash verification enabled.
+
+```bash
+docker build --no-cache --progress=plain --secret id=netrc,env=NETRC_CONTENTS -f Dockerfile.cg-full -t lab2:cg-full .
+```
+
+All nine packages installed from the Chainguard index with the same versions. Runtime base digest: sha256:132d5a4bcae283946e429b5f727acd8e13188c56d8cc0dc86a9c4e4c7be50797. Final manifest list digest: sha256:f04f0ca9ba2207f8018a9ff9c3de40b18c24ea3d0b348c3f7db254ae14ef0869.
+
+Image built successfully. Runtime, CVE scan and installed package verification pending. Hash update coverage is not the same as verification of Chainguard-built packages. Check that uv.lock still agrees with the exported requirements after the hash update.
 
 ## Notes
 
