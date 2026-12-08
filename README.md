@@ -87,6 +87,12 @@ claude mcp add-json cg-api '{"type":"http","url":"https://console-api.enforce.de
 
 Same approach for cg-oci and cgr-skills using their own endpoints as audiences. Claude made actual calls to all four servers. Public Python images accessible; no private image entitlement. Libraries CVE API calls failed.
 
+MCP calls and available tools:
+
+![MCP calls](screenshots/m1-mcp-calls.png)
+
+![MCP tools](screenshots/m1-mcp-tools.png)
+
 Configured uv to use Chainguard instead of PyPI:
 
 ```toml
@@ -121,6 +127,10 @@ uv run --no-sync app.py
 python-dateutil added six as a transitive dependency. 8 of 9 packages verified (88.9%). MarkupSafe had no verifiable Chainguard SBOM. All 9 were locked from the Chainguard index. 11 functional tests passed according to Claude.
 
 Local dashboard: http://127.0.0.1:8080/dashboard
+
+![M1 dashboard](screenshots/m1-dashboard.png)
+
+![M1 installed packages](screenshots/m1-dashboard-packages.png)
 
 Updated Dockerfile.cg: digest-pinned Python 3.15.2 builder and runtime, non-root, uv sync --locked, BuildKit netrc secret, .dockerignore.
 
@@ -170,6 +180,14 @@ docker image ls lab2
 
 Base: python:3.15.2-slim. Fixed Dockerfile COPY paths to use dashboard/ (templates and static files are inside it). Dashboard route is /, not /dashboard.
 
+![Standard dependencies](screenshots/m3-standard-dependencies.png)
+
+![Standard dashboard](screenshots/m3-standard-dashboard.png)
+
+![Standard Scout results](screenshots/m3-standard-scout.png)
+
+![Standard CVE summary](screenshots/m3-standard-cve-summary.png)
+
 ### B - Chainguard Containers
 
 Copied the same app, pyproject.toml, uv.lock and requirements.txt to lab2/cg-containers. Kept PyPI and hash-pinned dependencies. Changed Dockerfile to use cgr.dev/chainguard/python:latest-dev as builder and :latest as runtime, UID 65532.
@@ -199,6 +217,8 @@ Results from Docker Scout on 7 Dec:
 | Policies passed | 2/7 | 5/7 | - | - |
 
 A base was flagged as outdated. Need to test a refreshed standard base and confirm runtime Python versions before the final comparison. B still has license and attestation policy findings.
+
+![Chainguard Containers Scout results](screenshots/m3-cg-containers-scout.png)
 
 ### C - Chainguard Libraries (in progress, 8 Dec)
 
@@ -238,4 +258,4 @@ Not started. Combine Chainguard Libraries and Containers.
 - MCP gives the agent access to information; it does not enforce package policy.
 - A Chainguard registry source is not proof of a Chainguard-built package. Verify the actual artifact.
 - Later labs: dependency enforcement, CI/CD, signing and attestations, Kubernetes, Checks/Workspaces.
-- Screenshots are stored separately when available.
+- Screenshots are included above where available.
