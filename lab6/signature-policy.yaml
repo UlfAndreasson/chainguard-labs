@@ -1,0 +1,43 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: lab6-policy
+---
+apiVersion: policies.kyverno.io/v1
+kind: NamespacedImageValidatingPolicy
+metadata:
+  name: verify-chainguard-signature
+  namespace: lab6-policy
+spec:
+  validationActions: [Deny]
+  evaluation:
+    background:
+      enabled: false
+  webhookConfiguration:
+    timeoutSeconds: 30
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ['']
+        apiVersions: ['v1']
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  matchImageReferences:
+    - glob: 'cgr.dev/chainguard/python*'
+    - glob: 'docker.io/library/python*'
+  attestors:
+    - name: chainguard
+      cosign:
+        keyless:
+          identities:
+            - issuer: 'https://token.actions.githubusercontent.com'
+              subject: 'https://github.com/chainguard-images/images/.github/workflows/release.yaml@refs/heads/main'
+        ctlog:
+          url: 'https://rekor.sigstore.dev'
+  validationConfigurations:
+    mutateDigest: true
+    verifyDigest: true
+    required: true
+  validations:
+    - expression: >-
+        images.containers.map(image, verifyImageSignatures(image, [attestors.chainguard])).all(e, e > 0)
+      message: 'Image must have a trusted Chainguard release signature.'
