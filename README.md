@@ -204,23 +204,25 @@ Results from Docker Scout on 7-8 Dec:
 
 | Result | A Standard | B CG Containers | C CG Libraries | D Full CG |
 |---|---:|---:|---:|---:|
-| Critical | 0 | 0 | - | 0 |
-| High | 9 | 0 | - | 0 |
-| Medium | 3 | 0 | - | 0 |
-| Low | 39 | 0 | - | 0 |
-| Unspecified | 1 | 0 | - | 0 |
-| Total CVEs | 52 | 0 | - | 0 |
-| Packages | 153 | 71 | - | 71 |
+| Critical | 0 | 0 | 0 | 0 |
+| High | 9 | 0 | 9 | 0 |
+| Medium | 3 | 0 | 3 | 0 |
+| Low | 39 | 0 | 39 | 0 |
+| Unspecified | 1 | 0 | 1 | 0 |
+| Total CVEs | 52 | 0 | 52 | 0 |
+| Packages | 153 | 71 | 153 | 71 |
 | Content size | 50.5 MB | 28.7 MB | - | 28.8 MB |
 | Disk usage | 235 MB | 119 MB | - | 120 MB |
-| Health score | D (39%) | B (78%) | - | B (78%) |
-| Policies passed | 2/7 | 5/7 | - | 5/7 |
+| Health score | D (39%) | B (78%) | D (50%) | B (78%) |
+| Policies passed | 2/7 | 5/7 | 3/7 | 5/7 |
+| Python | 3.15.2 | 3.15.2 | 3.15.2 | 3.15.2 |
+| App libraries verified via SBOM | pending | pending | 7/9 | pending |
 
-A base was flagged as outdated. Need to test a refreshed standard base and confirm runtime Python versions before the final comparison. B still has license and attestation policy findings.
+A base was flagged as outdated, C was not. This explains the different health scores; do not attribute it to Libraries. Base digests A/C and B/D still need comparison. B and D have license and attestation policy findings.
 
 ![Chainguard Containers Scout results](screenshots/m3-cg-containers-scout.png)
 
-### C - Chainguard Libraries (in progress, 8 Dec)
+### C - Chainguard Libraries (8 Dec)
 
 Copied standard app to lab2/cg-libraries. Logged in with chainctl on M3. All five Library entitlements confirmed; upstream allowed.
 
@@ -270,9 +272,28 @@ Verified: blinker, click, flask, itsdangerous, jinja2, tzdata, werkzeug.
 
 Not verified: markupsafe 3.0.4 and python-dateutil 4.0.0 (no SBOM found, not in SBOM database). Previous M1 test used python-dateutil 2.9.0.post0 and six instead.
 
-Next: build with the same standard Python base as A, then scan and verify the Linux image. Screenshot (upload pending):
+Built C with python:3.15.2-slim, copied the corrected requirements from D, kept --require-hashes. Dashboard running on port 8083, Python 3.15.2, 9 application packages plus pip 26.2.2. Scout: 52 CVEs (9H, 3M, 39L, 1 unspecified), 153 packages, D (50%), 3/7 policies. Root runtime. No outdated base finding; Scout auto-detected python:3-slim. Exact base digest match with A not confirmed.
+
+```bash
+cp ../cg-full/requirements.txt .
+docker build --progress=plain --secret id=netrc,env=NETRC_CONTENTS -f Dockerfile.cg-libraries -t lab2:cg-libraries .
+docker run -d --rm --name lab2-cg-libraries -p 127.0.0.1:8083:8080 lab2:cg-libraries
+docker scout quickview lab2:cg-libraries
+```
+
+Used docker save and chainctl libraries verify --detailed docker-archive:$PWD/cg-libraries.tar. C: 7/9 app libraries verified (77.8%); 7/10 installed Python packages including pip (70%); 7/11 archive artifacts including bundled pip wheel. MarkupSafe, python-dateutil and pip not verified. All seven verified via per-package SBOM supplier field, not signatures. Screenshots (PNG upload pending):
 
 ![Libraries verification](screenshots/m3-cg-libraries-verification.png)
+
+![Libraries Scout](screenshots/m3-cg-libraries-scout.png)
+
+![Libraries dashboard](screenshots/m3-cg-libraries-dashboard.png)
+
+![Libraries installed packages](screenshots/m3-cg-libraries-packages.png)
+
+![Libraries archive verification](screenshots/m3-cg-libraries-archive.png)
+
+![Libraries archive details](screenshots/m3-cg-libraries-archive-detail.png)
 
 ### D - Full Chainguard
 
@@ -310,7 +331,7 @@ docker build --no-cache --progress=plain --secret id=netrc,env=NETRC_CONTENTS -f
 
 All nine packages installed from the Chainguard index with the same versions. Runtime base digest: sha256:132d5a4bcae283946e429b5f727acd8e13188c56d8cc0dc86a9c4e4c7be50797. Final manifest list digest: sha256:f04f0ca9ba2207f8018a9ff9c3de40b18c24ea3d0b348c3f7db254ae14ef0869.
 
-Image built successfully. Dashboard running on port 8084, healthy, Python 3.15.2, Linux aarch64, 9 installed app libraries. Scout: 0 CVEs, 71 packages, B (78%), 5/7 policies, non-root, 28.8 MB content, 120 MB disk. Copyleft and missing required attestations flagged. A and B rerun with unchanged results. Python 3.15.2 confirmed for A, B and D. C image/container absent; needs build. Direct chainctl verification of lab2/* images failed because the tool attempted registry access. Next: use docker save and chainctl libraries verify docker-archive:/path/to/image.tar (documented format). Installed library verification in Linux still pending. Hash update coverage is not the same as verification of Chainguard-built packages. Check that uv.lock still agrees with the exported requirements after the hash update.
+Image built successfully. Dashboard running on port 8084, healthy, Python 3.15.2, Linux aarch64, 9 installed app libraries. Scout: 0 CVEs, 71 packages, B (78%), 5/7 policies, non-root, 28.8 MB content, 120 MB disk. Copyleft and missing required attestations flagged. A and B rerun with unchanged results. Python 3.15.2 confirmed for A, B and D. C subsequently built successfully. Direct chainctl verification of local tags failed; docker save and docker-archive: verification worked for C. Need final A, B and D summaries. Hash update coverage is not the same as verification of Chainguard-built packages. Check that uv.lock still agrees with the exported requirements after the hash update.
 
 Screenshots from 8 Dec (PNG upload pending):
 
