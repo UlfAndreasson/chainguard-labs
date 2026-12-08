@@ -1,0 +1,83 @@
+name: LAB 4C - Library Verification
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [standard, cg-full]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Build standard image
+        if: matrix.variant == 'standard'
+        run: |
+          cd lab4/standard
+          docker build \
+            -f Dockerfile.standard \
+            -t lab4:standard .
+
+      - name: Build Chainguard image
+        if: matrix.variant == 'cg-full'
+        env:
+          CG_IDENTITY: ${{ secrets.CG_PYTHON_IDENTITY }}
+          CG_TOKEN: ${{ secrets.CG_PYTHON_TOKEN }}
+        run: |
+          cd lab4/cg-full
+          export NETRC_CONTENTS="$(printf \
+            'machine libraries.cgr.dev\nlogin %s\npassword %s\n' \
+            "$CG_IDENTITY" "$CG_TOKEN")"
+
+          docker build \
+            --secret id=netrc,env=NETRC_CONTENTS \
+            -f Dockerfile.cg-full \
+            -t lab4:cg-full .
+
+          unset NETRC_CONTENTS
+
+      - name: Start container
+        run: |
+          docker run -d --rm \
+            --name lab4-test \
+            -p 127.0.0.1:8080:8080 \
+            lab4:${{ matrix.variant }}
+
+      - name: Runtime test
+        run: |
+          curl --fail --retry 15 --retry-all-errors --retry-delay 2 \
+            http://127.0.0.1:8080/health
+
+          docker exec lab4-test python --version
+
+      - name: Image information
+        run: |
+          docker image ls lab4
+          docker image inspect lab4:${{ matrix.variant }} \
+            --format 'User={{.Config.User}} Architecture={{.Architecture}}'
+
+      - name: Export image for library verification
+        run: docker save lab4:${{ matrix.variant }} -o ${{ matrix.variant }}.tar
+
+      - name: Upload image archive
+        uses: actions/upload-artifact@v7
+        with:
+          name: lab4-${{ matrix.variant }}
+          path: ${{ matrix.variant }}.tar
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: Cleanup
+        if: always()
+        run: docker stop lab4-test || true
