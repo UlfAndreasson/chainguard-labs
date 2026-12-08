@@ -414,6 +414,18 @@ All five ecosystems have default-7d-cooldown bound in ENFORCE mode.
 
 Custom policy creation failed: PermissionDenied, missing libraries.policy.create. No policy created or changed. CLI suggests signing in again in case role or plan changed. Custom enforcement not demonstrated. Existing Starter role/plan permissions need clarification.
 
+Repeated after successful email login: same PermissionDenied (libraries.policy.create). No custom policy changed.
+
+```bash
+chainctl auth login --social-login email
+chainctl libraries packages blocked --parent=<org> --ecosystem=PYTHON --mode=ENFORCE --limit=20
+chainctl libraries cache list
+```
+
+No blocked packages found. Cache list confirms python-dateutil 2.9.0.post0 served from chainguard and 4.0.0 from upstream. Flask, Jinja2, itsdangerous, blinker, six, click, tzdata and werkzeug recorded in chainguard tier. MarkupSafe not listed; no serving-tier conclusion. This is separate evidence from the package SBOM verification in Lab 2.
+
+Next: test the existing seven-day upstream cooldown on a recent benign package release. No changes to organization settings.
+
 ## Notes
 
 - 0 CVEs means none detected by the scanner at that point, not a guarantee of security.
