@@ -560,7 +560,7 @@ Standard findings: msgpack 1.1.2 (3 HIGH), openssl 3.5.9-1~deb13u1 (3 HIGH), url
 
 ![Security gate terminal results](screenshots/lab4b-terminal.png)
 
-### C - Library verification (next)
+### C - Library verification
 
 Created separate lab4-libraries.yml workflow from working 4A. Exports both CI-built AMD64 images with docker save and uploads archives as private workflow artifacts with one-day retention. Plan: download them and verify locally with chainctl libraries verify. CI-side authenticated chainctl verification not demonstrated yet; OIDC identity/API authorization would be needed for normal unattended API use.
 
