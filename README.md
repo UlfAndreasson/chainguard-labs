@@ -609,7 +609,9 @@ Lab 4 complete: CI build and runtime tests, HIGH/CRITICAL CVE gate, local verifi
 
 ## Lab 5 - Signing, attestations, SBOM and SLSA
 
-Plan: verify signatures and attestations on a digest-pinned public Chainguard Python base image with cosign. Compare a standard base against the same expected Chainguard signer. Then investigate build provenance and signing of our own application separately. ### A - Verify public base image signature
+Plan: verify signatures and attestations on a digest-pinned public Chainguard Python base image with cosign. Compare a standard base against the same expected Chainguard signer. Then investigate build provenance and signing of our own application separately.
+
+### A - Verify public base image signature
 
 Installed cosign 3.1.6, crane 0.22.1 and jq 1.8.2 on macOS ARM64.
 
@@ -621,7 +623,16 @@ Retry with braced variable syntax succeeded. cosign verify returned a signature 
 
 ### B - Signed SBOM and C - SLSA provenance
 
-Next: select the linux/arm64 manifest from the already verified image reference; verify signed SPDX and SLSA v1 attestations using the same expected issuer and signer, then inspect the verified payloads. Results pending.
+Selected the linux/arm64 manifest and ran cosign verify-attestation for SLSA v1 using the expected Chainguard signer. Decoded the returned payload:
+
+```bash
+jq '.payload | @base64d | fromjson' cg-provenance-attestation.json > cg-provenance.json
+jq .predicate cg-provenance.json
+```
+
+SLSA provenance result: PASS. Build type https://apko.dev/slsa-build-type@v1; builder https://github.com/chainguard-dev/terraform-provider-apko; apko v1.5.3; terraform-provider-apko v1.2.32. The internalParameters object lists 29 package versions, including Python 3.15.2_git20261204-r0, glibc 2.44-r32, OpenSSL 4.0.4-r0 and wolfi-baselayout 20230201-r31. Invocation ID: cgr.dev/chainguard/python@sha256:132d5a4bcae283946e429b5f727acd8e13188c56d8cc0dc86a9c4e4c7be50797, matching the recorded Lab 2D runtime base digest. Invocation ID is not a substitute for checking the attestation subject digest. No particular SLSA maturity level inferred.
+
+Signed SPDX SBOM output and negative signature control not yet supplied. Next: inspect the saved verified SBOM and its subject, check the provenance subject, and run the negative signature control.
 
 
 
