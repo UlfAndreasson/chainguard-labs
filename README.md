@@ -506,7 +506,32 @@ gh run view 48142956623
 
 [First workflow run](https://github.com/UlfAndreasson/chainguard-labs/actions/runs/48142956623)
 
-Both jobs: checkout, image build and container start succeeded. Both failed the runtime health request with curl exit 56 (connection reset by peer). No image information step ran. Possible startup race; not yet confirmed. Next: retry health requests on all transient errors and retain container logs for diagnostics. No security gate yet.
+Both jobs: checkout, image build and container start succeeded. Both failed the runtime health request with curl exit 56 (connection reset by peer). No image information step ran. Possible startup race. Updated curl to retry all errors with a two-second delay. A subsequent YAML typo (Xname instead of name) prevented workflow dispatch; corrected in commit c653a48.
+
+```bash
+git pull --rebase
+gh workflow run lab4-ci.yml
+gh run watch
+```
+
+[Successful workflow run #3](https://github.com/UlfAndreasson/chainguard-labs/actions/runs/48144924839)
+
+| Job | Result | Duration |
+|---|---|---:|
+| build (standard) | PASS | 27 s |
+| build (cg-full) | PASS | 39 s |
+
+Total workflow 44 s. Both builds, container startup, health endpoint, Python version check, image information and cleanup passed. The readiness retry resolved the observed failure. No image published and no security gate yet.
+
+![Successful CI terminal run](screenshots/lab4-ci-success-terminal.png)
+
+![Successful GitHub Actions run](screenshots/lab4-ci-success-github.png)
+
+### B - CVE security gate (next)
+
+Plan: run Docker Scout against each local CI image and fail the job for HIGH or CRITICAL CVEs. No deployment or registry push. Docker Hub read-only token required for Scout authentication. Results pending.
+
+
 
 ## Notes
 
