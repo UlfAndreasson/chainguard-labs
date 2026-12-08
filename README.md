@@ -403,6 +403,17 @@ All four packages installed successfully (including transitive tzdata).
 
 2/4 (50%) verified via per-package SBOM supplier field. This is the baseline. No blocking, cooldown or malware test performed yet. No organization policy changed.
 
+### B - Custom policy test
+
+```bash
+chainctl libraries policy binding list --parent=<org>
+chainctl libraries policy create --parent=<org> --name=lab3-block-dateutil --cooldown-days=7 --block=purl=pkg:pypi/python-dateutil
+```
+
+All five ecosystems have default-7d-cooldown bound in ENFORCE mode.
+
+Custom policy creation failed: PermissionDenied, missing libraries.policy.create. No policy created or changed. CLI suggests signing in again in case role or plan changed. Custom enforcement not demonstrated. Existing Starter role/plan permissions need clarification.
+
 ## Notes
 
 - 0 CVEs means none detected by the scanner at that point, not a guarantee of security.
