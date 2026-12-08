@@ -246,7 +246,31 @@ python-dateutil 4.0.0
   tzdata 2026.6
 ```
 
-Next: switch registry to Chainguard, generate a new lock with matching runtime versions if available, verify packages and build with the same standard base as A.
+Changed pyproject.toml to use the Chainguard index and pinned the nine runtime package versions to match A.
+
+```bash
+mv uv.lock uv.lock.pypi
+uv lock --no-cache
+uv sync --locked --no-dev --no-cache
+uv pip list
+uv tree --locked --no-dev
+uv pip check
+grep 'registry =' uv.lock | sort -u
+chainctl libraries verify --detailed .venv/
+```
+
+Result: all 9 installed packages compatible; registry is https://libraries.cgr.dev/python/simple/. Same runtime versions as A.
+
+```text
+Packages built by Chainguard: 7 of 9
+Details: Python packages: 7 of 9 packages verified via per-package SBOMs (77.8%)
+```
+
+Verified: blinker, click, flask, itsdangerous, jinja2, tzdata, werkzeug.
+
+Not verified: markupsafe 3.0.4 and python-dateutil 4.0.0 (no SBOM found, not in SBOM database). Previous M1 test used python-dateutil 2.9.0.post0 and six instead.
+
+Next: build with the same standard Python base as A, then scan and verify the Linux image. Screenshot: m3-cg-libraries-verification.png (upload pending).
 
 ### D - Full Chainguard
 
