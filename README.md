@@ -1,0 +1,241 @@
+# Chainguard labs
+
+Personal lab notes - December 2026
+
+Mac M1 and M3, Docker Desktop, Docker Scout, Claude Code, uv and chainctl.
+
+## Lab 1 - Containers (M1)
+
+Pulled and compared the normal Nginx image and Chainguard Nginx.
+
+```bash
+docker pull nginx:latest
+docker pull chainguard/nginx:latest
+docker run -d --rm --name nginx-standard -p 8081:80 nginx:latest
+docker run -d --rm --name nginx-cg -p 8082:8080 chainguard/nginx:latest
+curl -I http://localhost:8081
+curl -I http://localhost:8082
+docker scout cves nginx:latest
+docker scout cves chainguard/nginx:latest
+docker inspect --format '{{.Config.User}}' nginx-standard
+docker inspect --format '{{.Config.User}}' nginx-cg
+docker exec nginx-standard /bin/sh -c 'id'
+docker exec nginx-cg /bin/sh -c 'id'
+```
+
+Both returned HTTP 200 and Nginx 1.31.10.
+
+| Result | Standard | Chainguard |
+|---|---:|---:|
+| CVEs | 94 | 0 |
+| Packages | 235 | 79 |
+| Scout size | 62 MB | 7.3 MB |
+| Default user | root | 65532 |
+| Shell | yes | no |
+
+Built a small Flask app using standard Python and a Chainguard multi-stage build. Both used PyPI.
+
+```bash
+docker build -f Dockerfile.standard -t se-lab:standard .
+docker build -f Dockerfile.cg -t se-lab:cg .
+docker scout quickview se-lab:standard
+docker scout quickview se-lab:cg
+```
+
+| Result | Standard | Chainguard |
+|---|---:|---:|
+| CVEs | 39 | 0 |
+| Packages | 149 | 69 |
+| Scout health | D (50%) | B (78%) |
+| Policies passed | 3/7 | 5/7 |
+
+Both /health endpoints worked.
+
+## Lab 2 - Claude Code, MCP and Libraries (M1)
+
+Installed Claude Code, chainctl and uv.
+
+```bash
+brew install --cask claude-code
+brew install chainguard-dev/tap/chainctl
+brew install uv
+chainctl auth login --social-login email
+chainctl auth configure-docker
+chainctl libraries entitlements list --parent=<org>
+```
+
+Starter account has Python, Java, JavaScript, Go and .NET Libraries. Policy: POLICY_CHAINGUARD_AND_UPSTREAM.
+
+Added four MCP servers to Claude Code (local scope):
+
+- cg-docs: https://mcp.edu.chainguard.dev/mcp
+- cg-api: https://console-api.enforce.dev/mcp
+- cg-oci: https://cgr.dev/mcp
+- cgr-skills: https://skills.cgr.dev/mcp
+
+```bash
+claude mcp add --transport http --scope local cg-docs https://mcp.edu.chainguard.dev/mcp
+claude mcp list
+```
+
+Browser MCP login did not offer email/password, so used chainctl tokens with headersHelper. Example for cg-api:
+
+```bash
+chainctl auth login --social-login email --audience=https://console-api.enforce.dev/mcp
+claude mcp add-json cg-api '{"type":"http","url":"https://console-api.enforce.dev/mcp","headersHelper":"echo \"{\\\"Authorization\\\": \\\"Bearer $(chainctl auth token --audience=https://console-api.enforce.dev/mcp)\\\"}\""}' --scope local
+```
+
+Same approach for cg-oci and cgr-skills using their own endpoints as audiences. Claude made actual calls to all four servers. Public Python images accessible; no private image entitlement. Libraries CVE API calls failed.
+
+Configured uv to use Chainguard instead of PyPI:
+
+```toml
+[[tool.uv.index]]
+name = "chainguard"
+url = "https://libraries.cgr.dev/python/simple/"
+default = true
+authenticate = "always"
+```
+
+Used a short-lived pull token through environment variables (not saved here).
+
+```bash
+uv init --bare --python 3.13
+uv --no-cache add -r requirements.txt
+uv tree
+chainctl libraries verify --detailed .venv/
+```
+
+Flask 3.1.3: 6 of 7 packages verified by per-package SBOMs.
+
+Asked Claude to build a dashboard and add a date validation API. CLAUDE.md instructed it to use MCP, use the configured registry and ask before adding dependencies.
+
+```bash
+uv --no-cache add "python-dateutil==2.9.0.post0"
+uv tree
+uv pip check
+chainctl libraries verify --detailed .venv/
+uv run --no-sync app.py
+```
+
+python-dateutil added six as a transitive dependency. 8 of 9 packages verified (88.9%). MarkupSafe had no verifiable Chainguard SBOM. All 9 were locked from the Chainguard index. 11 functional tests passed according to Claude.
+
+Local dashboard: http://127.0.0.1:8080/dashboard
+
+Updated Dockerfile.cg: digest-pinned Python 3.15.2 builder and runtime, non-root, uv sync --locked, BuildKit netrc secret, .dockerignore.
+
+```bash
+docker build --platform linux/arm64 --secret id=netrc,env=NETRC_CONTENTS -f Dockerfile.cg -t cg-lab2-dashboard:latest .
+unset NETRC_CONTENTS
+docker run -d --rm --name cg-lab2-dashboard -p 127.0.0.1:8085:8080 cg-lab2-dashboard:latest
+chainctl libraries verify --detailed cg-lab2-dashboard:latest
+docker scout quickview cg-lab2-dashboard:latest
+docker scout cves cg-lab2-dashboard:latest
+```
+
+Container dashboard: http://127.0.0.1:8085/dashboard
+
+Results: 0 CVEs detected, 71 packages, Scout size 29 MB, health B (78%), 5/7 policies passed, UID 65532, Linux arm64. App dependencies: 8/9 verified; image-wide artifact count also includes an unverified pip wheel (8/10 overall). MarkupSafe remained unverified. Signed provenance not verified. Licenses and missing attestations flagged.
+
+## Lab 2 again - M3 (7-8 Dec)
+
+Wanted to compare the same app with four combinations:
+
+| Variant | Base | Libraries |
+|---|---|---|
+| A | Standard Python | PyPI |
+| B | Chainguard Python | PyPI |
+| C | Standard Python | Chainguard |
+| D | Chainguard Python | Chainguard |
+
+### A - Standard
+
+Created lab2/standard. Asked Claude to build the dashboard using Flask, python-dateutil, uv and public PyPI. No Chainguard.
+
+Python 3.15.2; Flask 3.1.3; python-dateutil 4.0.0 pulls tzdata 2026.6. Local dev environment: 14 installed packages including pytest and its dependencies. 22 tests passed according to Claude.
+
+```bash
+uv run --no-sync app.py
+uv pip list
+uv tree
+uv pip check
+uv run --no-sync flask --app app routes
+uv export --locked --no-emit-project --no-dev -o requirements.txt
+docker build -f Dockerfile.standard -t lab2:standard .
+docker run -d --rm --name lab2-standard -p 127.0.0.1:8081:8080 lab2:standard
+docker scout quickview lab2:standard
+docker scout cves lab2:standard
+docker image ls lab2
+```
+
+Base: python:3.15.2-slim. Fixed Dockerfile COPY paths to use dashboard/ (templates and static files are inside it). Dashboard route is /, not /dashboard.
+
+### B - Chainguard Containers
+
+Copied the same app, pyproject.toml, uv.lock and requirements.txt to lab2/cg-containers. Kept PyPI and hash-pinned dependencies. Changed Dockerfile to use cgr.dev/chainguard/python:latest-dev as builder and :latest as runtime, UID 65532.
+
+```bash
+docker build --pull -f Dockerfile.cg -t lab2:cg-containers .
+docker run -d --rm --name lab2-cg-containers -p 127.0.0.1:8082:8080 lab2:cg-containers
+docker scout quickview lab2:cg-containers
+docker scout cves lab2:cg-containers
+docker image ls lab2
+```
+
+Results from Docker Scout on 7 Dec:
+
+| Result | A Standard | B CG Containers | C CG Libraries | D Full CG |
+|---|---:|---:|---:|---:|
+| Critical | 0 | 0 | - | - |
+| High | 9 | 0 | - | - |
+| Medium | 3 | 0 | - | - |
+| Low | 39 | 0 | - | - |
+| Unspecified | 1 | 0 | - | - |
+| Total CVEs | 52 | 0 | - | - |
+| Packages | 153 | 71 | - | - |
+| Content size | 50.5 MB | 28.7 MB | - | - |
+| Disk usage | 235 MB | 119 MB | - | - |
+| Health score | D (39%) | B (78%) | - | - |
+| Policies passed | 2/7 | 5/7 | - | - |
+
+A base was flagged as outdated. Need to test a refreshed standard base and confirm runtime Python versions before the final comparison. B still has license and attestation policy findings.
+
+### C - Chainguard Libraries (in progress, 8 Dec)
+
+Copied standard app to lab2/cg-libraries. Logged in with chainctl on M3. All five Library entitlements confirmed; upstream allowed.
+
+```bash
+chainctl libraries entitlements list --parent=<org>
+cat pyproject.toml
+uv tree --locked --no-dev
+```
+
+Current tree (still PyPI):
+
+```text
+flask 3.1.3
+  blinker 1.9.0
+  click 8.5.1
+  itsdangerous 2.2.0
+  jinja2 3.1.6
+    markupsafe 3.0.4
+  markupsafe 3.0.4
+  werkzeug 3.1.9
+    markupsafe 3.0.4
+python-dateutil 4.0.0
+  tzdata 2026.6
+```
+
+Next: switch registry to Chainguard, generate a new lock with matching runtime versions if available, verify packages and build with the same standard base as A.
+
+### D - Full Chainguard
+
+Not started. Combine Chainguard Libraries and Containers.
+
+## Notes
+
+- 0 CVEs means none detected by the scanner at that point, not a guarantee of security.
+- MCP gives the agent access to information; it does not enforce package policy.
+- A Chainguard registry source is not proof of a Chainguard-built package. Verify the actual artifact.
+- Later labs: dependency enforcement, CI/CD, signing and attestations, Kubernetes, Checks/Workspaces.
+- Screenshots are stored separately when available.
