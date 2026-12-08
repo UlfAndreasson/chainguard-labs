@@ -652,7 +652,17 @@ Lab 5 complete.
 
 ## Lab 6 - Kubernetes and admission control
 
-Plan: create an isolated local Kubernetes cluster, deploy both dashboard variants, and enforce a signature policy with an admission controller. Test allowed and rejected admissions. No existing Kubernetes cluster will be modified. Results pending.
+Plan: create an isolated local Kubernetes cluster, deploy both dashboard variants, and enforce a signature policy with an admission controller. Test allowed and rejected admissions. No existing Kubernetes cluster will be modified.
+
+### A - Local Kubernetes cluster
+
+Installed kind 0.33.0, kubectl 1.37.3 and Helm 4.3.3 on macOS ARM64. Created cluster chainguard-lab (context kind-chainguard-lab), Kubernetes v1.37.0, containerd 2.3.4, Debian 13 node. Initial node check showed NotReady at age 9 s; readiness still to be confirmed. Both existing lab2:standard and lab2:cg-full images loaded via kind load docker-image.
+
+![Kind cluster creation and image import](screenshots/lab6a-kind-cluster.png)
+
+### B - Deploy both dashboards (next)
+
+Created lab6/deployments.yaml with namespace lab6, two deployments and two ClusterIP services. Images use imagePullPolicy: Never because they were loaded locally. HTTP readiness probes use /health on port 8080. Wait for node readiness before applying. Test both deployments through port forwarding. No admission policy applied yet. Results pending.
 
 
 
