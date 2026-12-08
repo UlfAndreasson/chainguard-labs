@@ -435,7 +435,30 @@ uv venv .venv-cooldown --python 3.15.2
 uv pip install --python .venv-cooldown/bin/python --default-index chainguard --no-cache --no-deps "fastapi==0.165.2"
 ```
 
-Result: No solution found; exact version unavailable via configured index. No package installed. This is consistent with the seven-day upstream cooldown, but not proof of policy denial. Next: check blocked packages for the actual reason and test an older available release as a control.
+Result: No solution found; exact version unavailable via configured index. No package installed.
+
+Checked the server-side policy log:
+
+```bash
+chainctl libraries packages blocked --parent=<org> --ecosystem=PYTHON --package=fastapi --mode=ENFORCE --limit=20
+```
+
+| Version | Reason | Attempted (as shown by CLI) | Unblocks | Count |
+|---|---|---|---|---:|
+| 0.165.2 | cooldown | 2026-12-08 17:38 | 2026-12-13 | 1 |
+| 0.165.1 | cooldown | 2026-12-08 17:38 | 2026-12-11 | 1 |
+
+Tested without pinning a version:
+
+```bash
+uv pip install --python .venv-cooldown/bin/python --default-index chainguard --no-cache --no-deps fastapi
+uv pip list --python .venv-cooldown/bin/python
+chainctl libraries cache list --ecosystem=PYTHON --package=fastapi
+```
+
+FastAPI 0.165.0 installed successfully. Cache list shows upstream tier. The server-side block log confirms actual cooldown enforcement, not merely a missing version. No organization policy changes needed. The resolver chose the latest available eligible version in this test. No malware or custom block policy tested.
+
+Next: Claude Code handling of a blocked dependency, including the distinction between agent instructions, registry policy and access to alternative registries.
 
 ## Notes
 
