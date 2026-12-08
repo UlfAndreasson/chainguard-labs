@@ -426,6 +426,17 @@ No blocked packages found. Cache list confirms python-dateutil 2.9.0.post0 serve
 
 Next: test the existing seven-day upstream cooldown on a recent benign package release. No changes to organization settings.
 
+### C - Existing cooldown policy
+
+Checked release ages using the public PyPI JSON API (metadata only). FastAPI 0.165.2 was 3 days old on 8 Dec.
+
+```bash
+uv venv .venv-cooldown --python 3.15.2
+uv pip install --python .venv-cooldown/bin/python --default-index chainguard --no-cache --no-deps "fastapi==0.165.2"
+```
+
+Result: No solution found; exact version unavailable via configured index. No package installed. This is consistent with the seven-day upstream cooldown, but not proof of policy denial. Next: check blocked packages for the actual reason and test an older available release as a control.
+
 ## Notes
 
 - 0 CVEs means none detected by the scanner at that point, not a guarantee of security.
