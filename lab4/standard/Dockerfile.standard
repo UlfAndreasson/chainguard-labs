@@ -1,0 +1,19 @@
+FROM python:3.15.2-slim
+
+WORKDIR /app
+
+COPY requirements.txt .
+
+RUN pip install --no-cache-dir \
+    --index-url https://pypi.org/simple \
+    --require-hashes \
+    -r requirements.txt
+
+COPY app.py pyproject.toml uv.lock ./
+COPY dashboard/ dashboard/
+
+ENV APP_HOST=0.0.0.0
+
+EXPOSE 8080
+
+CMD ["python", "app.py"]

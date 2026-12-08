@@ -1,0 +1,11 @@
+*
+!app.py
+!pyproject.toml
+!uv.lock
+!requirements.txt
+!dashboard/
+!dashboard/**
+**/__pycache__
+**/*.pyc
+**/.env*
+**/.netrc

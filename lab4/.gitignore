@@ -1,0 +1,6 @@
+.venv*
+.env*
+.netrc
+__pycache__/
+*.pyc
+*.tar
