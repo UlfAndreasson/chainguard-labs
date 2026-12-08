@@ -200,21 +200,21 @@ docker scout cves lab2:cg-containers
 docker image ls lab2
 ```
 
-Results from Docker Scout on 7 Dec:
+Results from Docker Scout on 7-8 Dec:
 
 | Result | A Standard | B CG Containers | C CG Libraries | D Full CG |
 |---|---:|---:|---:|---:|
-| Critical | 0 | 0 | - | - |
-| High | 9 | 0 | - | - |
-| Medium | 3 | 0 | - | - |
-| Low | 39 | 0 | - | - |
-| Unspecified | 1 | 0 | - | - |
-| Total CVEs | 52 | 0 | - | - |
-| Packages | 153 | 71 | - | - |
-| Content size | 50.5 MB | 28.7 MB | - | - |
-| Disk usage | 235 MB | 119 MB | - | - |
-| Health score | D (39%) | B (78%) | - | - |
-| Policies passed | 2/7 | 5/7 | - | - |
+| Critical | 0 | 0 | - | 0 |
+| High | 9 | 0 | - | 0 |
+| Medium | 3 | 0 | - | 0 |
+| Low | 39 | 0 | - | 0 |
+| Unspecified | 1 | 0 | - | 0 |
+| Total CVEs | 52 | 0 | - | 0 |
+| Packages | 153 | 71 | - | 71 |
+| Content size | 50.5 MB | 28.7 MB | - | 28.8 MB |
+| Disk usage | 235 MB | 119 MB | - | 120 MB |
+| Health score | D (39%) | B (78%) | - | B (78%) |
+| Policies passed | 2/7 | 5/7 | - | 5/7 |
 
 A base was flagged as outdated. Need to test a refreshed standard base and confirm runtime Python versions before the final comparison. B still has license and attestation policy findings.
 
@@ -308,7 +308,9 @@ docker build --no-cache --progress=plain --secret id=netrc,env=NETRC_CONTENTS -f
 
 All nine packages installed from the Chainguard index with the same versions. Runtime base digest: sha256:132d5a4bcae283946e429b5f727acd8e13188c56d8cc0dc86a9c4e4c7be50797. Final manifest list digest: sha256:f04f0ca9ba2207f8018a9ff9c3de40b18c24ea3d0b348c3f7db254ae14ef0869.
 
-Image built successfully. Runtime, CVE scan and installed package verification pending. Hash update coverage is not the same as verification of Chainguard-built packages. Check that uv.lock still agrees with the exported requirements after the hash update.
+Image built successfully. Dashboard running on port 8084, healthy, Python 3.15.2, Linux aarch64, 9 installed app libraries. Scout: 0 CVEs, 71 packages, B (78%), 5/7 policies, non-root, 28.8 MB content, 120 MB disk. Copyleft and missing required attestations flagged. A and B rerun with unchanged results. Python 3.15.2 confirmed for A, B and D. C image/container absent; needs build. Direct chainctl verification of lab2/* images failed because the tool attempted registry access. Next: use docker save and chainctl libraries verify docker-archive:/path/to/image.tar (documented format). Installed library verification in Linux still pending. Hash update coverage is not the same as verification of Chainguard-built packages. Check that uv.lock still agrees with the exported requirements after the hash update.
+
+Screenshots from 8 Dec (upload pending): m3-cg-full-dashboard.png, m3-cg-full-packages.png, m3-docker-images.png, m3-cg-full-scout.png, m3-final-comparison.png.
 
 ## Notes
 
