@@ -642,9 +642,17 @@ Plan: use a local-only OCI registry and an encrypted Cosign lab key pair to sign
 
 Both images pushed to localhost:5000/dashboard. Signed CG application digest sha256:f04f0ca9ba2207f8018a9ff9c3de40b18c24ea3d0b348c3f7db254ae14ef0869; unsigned standard digest sha256:e498329d48fb119393a0a8119af288c4abf58a2b4fadd4e95d675b101cfc92f9. First signing attempt failed to decrypt the private key; generated replacement lab keys and signing succeeded. Cosign pushed the signature and verified claims and signature against cosign.pub. The unsigned standard image returned "no signatures found". Transparency log verification explicitly disabled; do not infer Rekor inclusion from the generic verification output. Deprecated flags accepted by installed Cosign version. Base image signature does not automatically transfer to the application.
 
-### E - Automated signature gate (next)
+### E - Automated signature gate
 
-Created .github/workflows/lab5-signature.yml. Hosted CI verifies the public base image against the exact Chainguard release identity and GitHub OIDC issuer, with default transparency log checks. Positive input uses the previously recorded multi-platform digest; negative input uses standard Python tag. Next-stage placeholder runs only after successful verification. Local signed application is not accessible to hosted CI and is not published externally. No private signing keys shared. Expected CG PASS and standard FAIL; workflow not yet run.
+Created .github/workflows/lab5-signature.yml. Hosted CI verifies the public base image against the exact Chainguard release identity and GitHub OIDC issuer, with default transparency log checks. Positive input uses the previously recorded multi-platform digest; negative input uses standard Python tag. Next-stage placeholder runs only after successful verification. Local signed application is not accessible to hosted CI and is not published externally. No private signing keys shared. Result: [run 48166284763](https://github.com/UlfAndreasson/chainguard-labs/actions/runs/48166284763). Chainguard signature verification PASS (6 s); standard FAIL (5 s), "no signatures found", exit code 10. Next-stage placeholder executed only for Chainguard. Overall workflow red as expected. No real deployment configured.
+
+![CI signature gate](screenshots/lab5e-signature-gate.png)
+
+Lab 5 complete.
+
+## Lab 6 - Kubernetes and admission control
+
+Plan: create an isolated local Kubernetes cluster, deploy both dashboard variants, and enforce a signature policy with an admission controller. Test allowed and rejected admissions. No existing Kubernetes cluster will be modified. Results pending.
 
 
 
