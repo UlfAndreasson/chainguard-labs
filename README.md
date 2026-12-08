@@ -615,7 +615,13 @@ Installed cosign 3.1.6, crane 0.22.1 and jq 1.8.2 on macOS ARM64.
 
 Initial digest lookup failed: zsh interpreted the unbraced variable in "$CG_REPO:latest" as a parameter modifier and requested chainguard/pythonatest. Crane also reported no matching registry credentials. This left CG_DIGEST empty, so cosign could not parse the image reference. No signature verification took place.
 
-Retry using a literal image reference or "${CG_REPO}:latest"; configure the Docker credential helper if the correct registry request still needs authentication. Keep verification tied to the exact digest and expected signer. Results pending.
+Retry with braced variable syntax succeeded. cosign verify returned a signature with issuer https://token.actions.githubusercontent.com and subject https://github.com/chainguard-images/images/.github/workflows/release.yaml@refs/heads/main. Workflow trigger push, ref main, workflow SHA c8ccf5de33dcb104e725b062dbec160f33cc4151; Rekor log index 4301229838. Signature verification PASS. Exact image digest not visible in submitted screenshot; record it from the verified JSON. Negative control not yet reported.
+
+![Chainguard signature verification](screenshots/lab5a-signature-verification.png)
+
+### B - Signed SBOM and C - SLSA provenance
+
+Next: select the linux/arm64 manifest from the already verified image reference; verify signed SPDX and SLSA v1 attestations using the same expected issuer and signer, then inspect the verified payloads. Results pending.
 
 
 
