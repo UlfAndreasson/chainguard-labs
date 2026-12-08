@@ -1,0 +1,41 @@
+name: LAB 4D - Dependency Policy Gate
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  policy:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ['0.165.0', '0.165.2']
+    steps:
+      - name: Check dependency through Chainguard
+        env:
+          CG_IDENTITY: ${{ secrets.CG_PYTHON_IDENTITY }}
+          CG_TOKEN: ${{ secrets.CG_PYTHON_TOKEN }}
+          FASTAPI_VERSION: ${{ matrix.version }}
+        run: |
+          test -n "$CG_IDENTITY" && test -n "$CG_TOKEN"
+          export NETRC_CONTENTS="$(printf 'machine libraries.cgr.dev\nlogin %s\npassword %s\n' "$CG_IDENTITY" "$CG_TOKEN")"
+          trap 'unset NETRC_CONTENTS' EXIT
+          docker build --no-cache --progress=plain \
+            --secret id=netrc,env=NETRC_CONTENTS \
+            --build-arg FASTAPI_VERSION="$FASTAPI_VERSION" \
+            -t "lab4:fastapi-$FASTAPI_VERSION" - <<'DOCKERFILE'
+          # syntax=docker/dockerfile:1
+          FROM cgr.dev/chainguard/python:latest-dev
+          USER root
+          ARG FASTAPI_VERSION
+          RUN --mount=type=secret,id=netrc,target=/root/.netrc,required=true \
+              python -m pip --isolated download --no-cache-dir --no-deps --only-binary=:all: \
+              --index-url https://libraries.cgr.dev/python/simple/ \
+              --dest /tmp/wheels "fastapi==${FASTAPI_VERSION}"
+          DOCKERFILE
+
+      - name: Dependency gate passed
+        run: echo "Requested dependency available; next pipeline stage permitted."
