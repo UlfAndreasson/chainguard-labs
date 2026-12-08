@@ -270,7 +270,9 @@ Verified: blinker, click, flask, itsdangerous, jinja2, tzdata, werkzeug.
 
 Not verified: markupsafe 3.0.4 and python-dateutil 4.0.0 (no SBOM found, not in SBOM database). Previous M1 test used python-dateutil 2.9.0.post0 and six instead.
 
-Next: build with the same standard Python base as A, then scan and verify the Linux image. Screenshot: m3-cg-libraries-verification.png (upload pending).
+Next: build with the same standard Python base as A, then scan and verify the Linux image. Screenshot (upload pending):
+
+![Libraries verification](screenshots/m3-cg-libraries-verification.png)
 
 ### D - Full Chainguard
 
@@ -310,7 +312,17 @@ All nine packages installed from the Chainguard index with the same versions. Ru
 
 Image built successfully. Dashboard running on port 8084, healthy, Python 3.15.2, Linux aarch64, 9 installed app libraries. Scout: 0 CVEs, 71 packages, B (78%), 5/7 policies, non-root, 28.8 MB content, 120 MB disk. Copyleft and missing required attestations flagged. A and B rerun with unchanged results. Python 3.15.2 confirmed for A, B and D. C image/container absent; needs build. Direct chainctl verification of lab2/* images failed because the tool attempted registry access. Next: use docker save and chainctl libraries verify docker-archive:/path/to/image.tar (documented format). Installed library verification in Linux still pending. Hash update coverage is not the same as verification of Chainguard-built packages. Check that uv.lock still agrees with the exported requirements after the hash update.
 
-Screenshots from 8 Dec (upload pending): m3-cg-full-dashboard.png, m3-cg-full-packages.png, m3-docker-images.png, m3-cg-full-scout.png, m3-final-comparison.png.
+Screenshots from 8 Dec (PNG upload pending):
+
+![Full CG dashboard](screenshots/m3-cg-full-dashboard.png)
+
+![Full CG packages](screenshots/m3-cg-full-packages.png)
+
+![Local Docker images](screenshots/m3-docker-images.png)
+
+![Scout results and verification error](screenshots/m3-cg-full-scout.png)
+
+![Image sizes and Python versions](screenshots/m3-final-comparison.png)
 
 ## Notes
 
