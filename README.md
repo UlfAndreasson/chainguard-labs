@@ -690,7 +690,7 @@ Run chainctl develop doctor --parent andreasson.co.uk, then chainctl develop --p
 
 ### C - Development inside Workspace (next)
 
-Inspect available tools and repository status. Use existing lab4 application sources and dependency configuration; do not copy private signing keys, expose credentials, change the package registry or push changes without review. Test application locally within the remote session, then proceed to Checks. Results pending.
+Inspect available tools and repository status. Use existing lab4 application sources and dependency configuration; do not copy private signing keys, expose credentials, change the package registry or push changes without review. Workspace authentication confirmed valid and chainctl libraries policy list returned default-7d-cooldown (system policy, seven-day cooldown plus malware gate). Existing CG full Dockerfile present: multi-stage CG Python, secret-mounted netrc, hash-locked dependencies, non-root runtime. Tool inventory not visible in submitted output. Next: use a fresh Python 3.15 virtual environment and uv with the existing named Chainguard index and short-lived pull token; install from requirements.txt with hash verification; run chainctl libraries verify and application health check. No dependency install or runtime result yet.
 
 References: https://edu.chainguard.dev/chainguard/checks/getting-started/ and https://edu.chainguard.dev/chainguard/workspaces/getting-started/.
 
