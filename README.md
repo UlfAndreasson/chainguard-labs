@@ -668,9 +668,15 @@ Created lab6/deployments.yaml with namespace lab6, two deployments and two Clust
 
 ![Chainguard dashboard in Kubernetes](screenshots/lab6b-dashboard-cg-full.png)
 
-### C - Install Kyverno admission controller (next)
+### C - Install Kyverno admission controller
 
-Install Kyverno using its Helm chart into a dedicated kyverno namespace on the local kind cluster. Confirm controller deployments and webhook configuration before applying any policy. Installation not yet tested. Kubernetes 1.37 compatibility with the selected chart must be checked. Next: use a separate namespace for signed public image admission tests so existing dashboard workloads are not disrupted.
+Install Kyverno using its Helm chart into a dedicated kyverno namespace on the local kind cluster. Confirm controller deployments and webhook configuration before applying any policy. Installed Kyverno v1.20.0 (chart 3.10.0). All four controller deployments 1/1 Ready, pods Running, zero restarts. Validating and mutating webhook configurations registered. Single replica installation is not HA; legacy kyverno.io policy types deprecated. Installation successful on Kubernetes 1.37; enforcement still to be tested.
+
+![Kyverno installation](screenshots/lab6c-kyverno-install.png)
+
+### D - Signature admission policy (next)
+
+Created lab6/signature-policy.yaml using policies.kyverno.io/v1 NamespacedImageValidatingPolicy in lab6-policy. Deny mode, exact GitHub issuer and Chainguard release subject, Rekor, digest verification. Scope limited to Python image references from cgr.dev/chainguard and Docker Hub in the test namespace; not a universal cluster policy. Existing dashboards unaffected. Use server-side dry-run Pod creation for signed Chainguard base digest vs standard Python; check policy readiness and denial details. Results pending.
 
 
 
