@@ -617,7 +617,7 @@ Installed cosign 3.1.6, crane 0.22.1 and jq 1.8.2 on macOS ARM64.
 
 Initial digest lookup failed: zsh interpreted the unbraced variable in "$CG_REPO:latest" as a parameter modifier and requested chainguard/pythonatest. Crane also reported no matching registry credentials. This left CG_DIGEST empty, so cosign could not parse the image reference. No signature verification took place.
 
-Retry with braced variable syntax succeeded. cosign verify returned a signature with issuer https://token.actions.githubusercontent.com and subject https://github.com/chainguard-images/images/.github/workflows/release.yaml@refs/heads/main. Workflow trigger push, ref main, workflow SHA c8ccf5de33dcb104e725b062dbec160f33cc4151; Rekor log index 4301229838. Signature verification PASS. Exact image digest not visible in submitted screenshot; record it from the verified JSON. Negative control not yet reported.
+Retry with braced variable syntax succeeded. cosign verify returned a signature with issuer https://token.actions.githubusercontent.com and subject https://github.com/chainguard-images/images/.github/workflows/release.yaml@refs/heads/main. Workflow trigger push, ref main, workflow SHA c8ccf5de33dcb104e725b062dbec160f33cc4151; Rekor log index 4301229838. Signature verification PASS. Exact image digest not visible in submitted screenshot; record it from the verified JSON. Negative control reported below.
 
 ![Chainguard signature verification](screenshots/lab5a-signature-verification.png)
 
@@ -630,9 +630,15 @@ jq '.payload | @base64d | fromjson' cg-provenance-attestation.json > cg-provenan
 jq .predicate cg-provenance.json
 ```
 
-SLSA provenance result: PASS. Build type https://apko.dev/slsa-build-type@v1; builder https://github.com/chainguard-dev/terraform-provider-apko; apko v1.5.3; terraform-provider-apko v1.2.32. The internalParameters object lists 29 package versions, including Python 3.15.2_git20261204-r0, glibc 2.44-r32, OpenSSL 4.0.4-r0 and wolfi-baselayout 20230201-r31. Invocation ID: cgr.dev/chainguard/python@sha256:132d5a4bcae283946e429b5f727acd8e13188c56d8cc0dc86a9c4e4c7be50797, matching the recorded Lab 2D runtime base digest. Invocation ID is not a substitute for checking the attestation subject digest. No particular SLSA maturity level inferred.
+SLSA provenance result: PASS. Build type https://apko.dev/slsa-build-type@v1; builder https://github.com/chainguard-dev/terraform-provider-apko; apko v1.5.3; terraform-provider-apko v1.2.32. The internalParameters object lists 30 package versions, including Python 3.15.2_git20261204-r0, glibc 2.44-r32, OpenSSL 4.0.4-r0 and wolfi-baselayout 20230201-r31. Invocation ID: cgr.dev/chainguard/python@sha256:132d5a4bcae283946e429b5f727acd8e13188c56d8cc0dc86a9c4e4c7be50797, matching the recorded Lab 2D runtime base digest. Invocation ID is not a substitute for checking the attestation subject digest. No particular SLSA maturity level inferred.
 
-Signed SPDX SBOM output and negative signature control not yet supplied. Next: inspect the saved verified SBOM and its subject, check the provenance subject, and run the negative signature control.
+Verified SPDX SBOM: 148 package entries. Both the SPDX and SLSA statements have subject cgr.dev/chainguard/python with SHA256 c1d6dd92481e36e3976c234cbc995576f016010a6e244603e72e34aa94f170a8 (ARM64 manifest). The actual jq count of provenance internalParameters is 30. The invocation ID refers to the multi-platform base digest, not the ARM64 subject digest.
+
+Negative control: cosign verify against docker.io/library/python:3.15.2-slim using the same Chainguard issuer and identity returned "no signatures found". This does not establish that the standard image has no other form of signature.
+
+### D - Sign own application (next)
+
+Plan: use a local-only OCI registry and an encrypted Cosign lab key pair to sign and verify lab2:cg-full by digest, then test a different unsigned image against the same key. No public image upload or public transparency log for this private lab. Do not commit the signing key. The local HTTP registry and absence of transparency-log verification are lab-only limitations. Results pending.
 
 
 
