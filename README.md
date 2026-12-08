@@ -572,7 +572,29 @@ Retry with explicit repository and run ID:
 gh run download 48158433554 -R UlfAndreasson/chainguard-labs -D ~/chainguard-lab/lab4-verification
 ```
 
-Local library verification results pending.
+Local verification completed successfully.
+
+```bash
+cd ~/chainguard-lab/lab4-verification
+chainctl libraries verify "docker-archive:$PWD/lab4-standard/standard.tar"
+chainctl libraries verify "docker-archive:$PWD/lab4-cg-full/cg-full.tar"
+```
+
+| Result | Standard | Full CG |
+|---|---:|---:|
+| Verified app libraries | 0/9 | 7/9 |
+| Python package summary | 0/10 | 7/9 |
+| Archive artifact count | 0/11 | 7/10 |
+
+Same app-library results as the local ARM64 test, now using CI-built AMD64 images. MarkupSafe 3.0.4 and python-dateutil 4.0.0 not verified. Local per-package SBOM verification, not signed provenance or automated CI verification.
+
+![CI artifacts](screenshots/lab4c-artifacts.png)
+
+![CI image library verification](screenshots/lab4c-verification.png)
+
+### D - Dependency policy gate (next)
+
+Created separate lab4-policy.yml workflow. Matrix requests FastAPI 0.165.0 and 0.165.2 through Chainguard Libraries using pip download inside a Docker build, existing GitHub secrets and a BuildKit netrc mount. No dependencies or source distributions installed, no alternative registry configured, no release published. No build cache used so each request reaches the registry. Subsequent success step only runs if download succeeds. Expected: 0.165.0 passes; 0.165.2 fails while cooldown applies (previously shown unblock date 13 Dec; a Chainguard build could make it available sooner). Confirm reason with chainctl blocked package log, since other download errors also fail the gate. Results pending.
 
 
 
