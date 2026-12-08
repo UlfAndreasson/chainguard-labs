@@ -527,9 +527,42 @@ Total workflow 44 s. Both builds, container startup, health endpoint, Python ver
 
 ![Successful GitHub Actions run](screenshots/lab4-ci-success-github.png)
 
-### B - CVE security gate (next)
+### B - CVE security gate
 
-Plan: run Docker Scout against each local CI image and fail the job for HIGH or CRITICAL CVEs. No deployment or registry push. Docker Hub read-only token required for Scout authentication. Results pending.
+Created separate lab4-security.yml workflow. Added Docker Hub credentials to GitHub Secrets (read-only token). Docker Scout scans local images with only-severities: critical,high and exit-code: true.
+
+```bash
+gh workflow run lab4-security.yml
+gh run watch
+```
+
+[Security gate run #1](https://github.com/UlfAndreasson/chainguard-labs/actions/runs/48146754104)
+
+| Result | Standard | Full CG |
+|---|---:|---:|
+| Critical CVEs | 0 | 0 |
+| High CVEs | 9 | 0 |
+| Vulnerable packages (filtered) | 4 | 0 |
+| Image packages | 153 | 71 |
+| Image size | 50 MB | 30 MB |
+| Platform | linux/amd64 | linux/amd64 |
+| Runtime | PASS | PASS |
+| Security gate | FAIL | PASS |
+| Job duration | 52 s | 54 s |
+
+Standard findings: msgpack 1.1.2 (3 HIGH), openssl 3.5.9-1~deb13u1 (3 HIGH), urllib3 2.7.0 (2 HIGH), setuptools 70.3.0 (1 HIGH). Total workflow 59 s. Overall failure expected because the standard job failed its gate. Both builds and runtime tests succeeded. Only HIGH/CRITICAL scanned in this report; no total CVE claim. No release or deployment configured.
+
+![Successful CI run summary](screenshots/lab4-ci-success-summary.png)
+
+![CVE gate results](screenshots/lab4b-security-gate.png)
+
+![Vulnerability summaries](screenshots/lab4b-vulnerability-summary.png)
+
+![Security gate terminal results](screenshots/lab4b-terminal.png)
+
+### C - Library verification (next)
+
+Created separate lab4-libraries.yml workflow from working 4A. Exports both CI-built AMD64 images with docker save and uploads archives as private workflow artifacts with one-day retention. Plan: download them and verify locally with chainctl libraries verify. CI-side authenticated chainctl verification not demonstrated yet; OIDC identity/API authorization would be needed for normal unattended API use. Results pending.
 
 
 
@@ -538,6 +571,6 @@ Plan: run Docker Scout against each local CI image and fail the job for HIGH or 
 - 0 CVEs means none detected by the scanner at that point, not a guarantee of security.
 - MCP gives the agent access to information; it does not enforce package policy.
 - A Chainguard registry source is not proof of a Chainguard-built package. Verify the actual artifact.
-- Later labs: CI/CD, signing and attestations, Kubernetes, Checks/Workspaces.
+- Later labs: signing and attestations, Kubernetes, Checks/Workspaces.
 - Lab 3 screenshots: PNG upload pending.
 - Screenshots are included above where available.
