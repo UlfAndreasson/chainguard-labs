@@ -684,9 +684,13 @@ Lab 6 complete.
 
 Earlier chainctl develop attempt returned an entitlement error. Official setup uses chainctl develop init --parent andreasson.co.uk, requires an owner or limited_owner role, acceptance of preview terms and linking the GitHub account that owns the repository. Enable only if authorized and limit GitHub App installation to the lab repository. Activation succeeded on 8 Dec 2026. GitHub App was already installed with selected private repository chainguard-labs. Re-running initialization completed GitHub account linking and enabled Checks and Workspaces. Personal GitHub identity also connected; workspace sessions can act as the user on GitHub. Starter allowance: 500 vCPU-hours/month for Checks and 500 vCPU-hours/month for Workspaces, maximum one concurrent workspace session, reset first day of month UTC.
 
-### B - Workspace session (next)
+### B - Workspace session
 
-Run chainctl develop doctor --parent andreasson.co.uk, then chainctl develop --parent andreasson.co.uk from the local lab repository. Confirm session starts, repository and runtime environment, then test application workflow. No workspace session or Checks execution confirmed yet. Activation screenshot contains OAuth authorization URLs and is not included in the repository.
+Run chainctl develop doctor --parent andreasson.co.uk, then chainctl develop --parent andreasson.co.uk from the local lab repository. Confirm session starts, repository and runtime environment, then test application workflow. Workspace crisp-crane started successfully in 13.5 s. Synced 27.1 MB / 297 files in 4.6 s, including tracked and untracked files and Git history. Remote environment: Wolfi, x86_64, Linux 6.18.62-r0-microvm-6.18, root, /work, main branch. GitHub and Chainguard credentials connected; Claude login forwarded and connectors enabled with three denied for this session. Session status running. Root inside the workspace does not establish host privileges. No app execution or Checks execution confirmed yet. Activation screenshot contains OAuth authorization URLs and is not included in the repository.
+
+### C - Development inside Workspace (next)
+
+Inspect available tools and repository status. Use existing lab4 application sources and dependency configuration; do not copy private signing keys, expose credentials, change the package registry or push changes without review. Test application locally within the remote session, then proceed to Checks. Results pending.
 
 References: https://edu.chainguard.dev/chainguard/checks/getting-started/ and https://edu.chainguard.dev/chainguard/workspaces/getting-started/.
 
