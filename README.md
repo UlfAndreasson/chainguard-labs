@@ -592,9 +592,25 @@ Same app-library results as the local ARM64 test, now using CI-built AMD64 image
 
 ![CI image library verification](screenshots/lab4c-verification.png)
 
-### D - Dependency policy gate (next)
+### D - Dependency policy gate
 
-Created separate lab4-policy.yml workflow. Matrix requests FastAPI 0.165.0 and 0.165.2 through Chainguard Libraries using pip download inside a Docker build, existing GitHub secrets and a BuildKit netrc mount. No dependencies or source distributions installed, no alternative registry configured, no release published. No build cache used so each request reaches the registry. Subsequent success step only runs if download succeeds. Expected: 0.165.0 passes; 0.165.2 fails while cooldown applies (previously shown unblock date 13 Dec; a Chainguard build could make it available sooner). Confirm reason with chainctl blocked package log, since other download errors also fail the gate. Results pending.
+Created separate lab4-policy.yml workflow. Matrix requests FastAPI 0.165.0 and 0.165.2 through Chainguard Libraries using pip download inside a Docker build, existing GitHub secrets and a BuildKit netrc mount. No dependencies or source distributions installed, no alternative registry configured, no release published. No build cache used so each request reaches the registry. Subsequent success step only runs if download succeeds. Expected: 0.165.0 passes; 0.165.2 fails while cooldown applies (previously shown unblock date 13 Dec; a Chainguard build could make it available sooner). Result confirmed on 8 Dec: [workflow run](https://github.com/UlfAndreasson/chainguard-labs/actions/runs/48160395233).
+
+| Version | Job | Duration |
+|---|---|---:|
+| FastAPI 0.165.0 | PASS | 19 s |
+| FastAPI 0.165.2 | FAIL | 24 s |
+
+The success step ran only for 0.165.0. The organization block log showed cooldown for 0.165.1 and 0.165.2, with aggregate counts of six each (previously one each). These are aggregate counts, not individual CI request identifiers. No release or deployment configured.
+
+![Dependency policy gate result](screenshots/lab4d-policy-gate.png)
+
+Lab 4 complete: CI build and runtime tests, HIGH/CRITICAL CVE gate, local verification of CI-built images, and dependency policy gate.
+
+## Lab 5 - Signing, attestations, SBOM and SLSA
+
+Plan: verify signatures and attestations on a digest-pinned public Chainguard Python base image with cosign. Compare a standard base against the same expected Chainguard signer. Then investigate build provenance and signing of our own application separately. No new verification results yet.
+
 
 
 
