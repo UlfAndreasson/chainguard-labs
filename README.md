@@ -491,6 +491,23 @@ Next lab: CI/CD with GitHub Actions.
 
 
 
+## Lab 4 - CI/CD & GitHub Actions (8 Dec)
+
+### A - First CI build
+
+Cloned the repo into lab4-repo. Copied standard and cg-full application files from Lab 2. Created two repository secrets (CG_PYTHON_IDENTITY and CG_PYTHON_TOKEN) with a 24-hour pull token. No credential values saved in repo.
+
+Created .github/workflows/lab4-ci.yml with standard and cg-full matrix jobs on ubuntu-latest. Committed 71cce62 and manually dispatched workflow.
+
+```bash
+gh workflow run lab4-ci.yml
+gh run view 48142956623
+```
+
+[First workflow run](https://github.com/UlfAndreasson/chainguard-labs/actions/runs/48142956623)
+
+Both jobs: checkout, image build and container start succeeded. Both failed the runtime health request with curl exit 56 (connection reset by peer). No image information step ran. Possible startup race; not yet confirmed. Next: retry health requests on all transient errors and retain container logs for diagnostics. No security gate yet.
+
 ## Notes
 
 - 0 CVEs means none detected by the scanner at that point, not a guarantee of security.
