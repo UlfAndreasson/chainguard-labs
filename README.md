@@ -636,9 +636,15 @@ Verified SPDX SBOM: 148 package entries. Both the SPDX and SLSA statements have 
 
 Negative control: cosign verify against docker.io/library/python:3.15.2-slim using the same Chainguard issuer and identity returned "no signatures found". This does not establish that the standard image has no other form of signature.
 
-### D - Sign own application (next)
+### D - Sign own application
 
-Plan: use a local-only OCI registry and an encrypted Cosign lab key pair to sign and verify lab2:cg-full by digest, then test a different unsigned image against the same key. No public image upload or public transparency log for this private lab. Do not commit the signing key. The local HTTP registry and absence of transparency-log verification are lab-only limitations. Results pending.
+Plan: use a local-only OCI registry and an encrypted Cosign lab key pair to sign and verify lab2:cg-full by digest, then test a different unsigned image against the same key. No public image upload or public transparency log for this private lab. Do not commit the signing key. The local HTTP registry and absence of transparency-log verification are lab-only limitations.
+
+Both images pushed to localhost:5000/dashboard. Signed CG application digest sha256:f04f0ca9ba2207f8018a9ff9c3de40b18c24ea3d0b348c3f7db254ae14ef0869; unsigned standard digest sha256:e498329d48fb119393a0a8119af288c4abf58a2b4fadd4e95d675b101cfc92f9. First signing attempt failed to decrypt the private key; generated replacement lab keys and signing succeeded. Cosign pushed the signature and verified claims and signature against cosign.pub. The unsigned standard image returned "no signatures found". Transparency log verification explicitly disabled; do not infer Rekor inclusion from the generic verification output. Deprecated flags accepted by installed Cosign version. Base image signature does not automatically transfer to the application.
+
+### E - Automated signature gate (next)
+
+Created .github/workflows/lab5-signature.yml. Hosted CI verifies the public base image against the exact Chainguard release identity and GitHub OIDC issuer, with default transparency log checks. Positive input uses the previously recorded multi-platform digest; negative input uses standard Python tag. Next-stage placeholder runs only after successful verification. Local signed application is not accessible to hosted CI and is not published externally. No private signing keys shared. Expected CG PASS and standard FAIL; workflow not yet run.
 
 
 
