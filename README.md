@@ -211,12 +211,14 @@ Results from Docker Scout on 7-8 Dec:
 | Unspecified | 1 | 0 | 1 | 0 |
 | Total CVEs | 52 | 0 | 52 | 0 |
 | Packages | 153 | 71 | 153 | 71 |
-| Content size | 50.5 MB | 28.7 MB | - | 28.8 MB |
-| Disk usage | 235 MB | 119 MB | - | 120 MB |
+| Content size | 50.5 MB | 28.7 MB | 50.6 MB | 28.8 MB |
+| Disk usage | 235 MB | 119 MB | 236 MB | 120 MB |
 | Health score | D (39%) | B (78%) | D (50%) | B (78%) |
 | Policies passed | 2/7 | 5/7 | 3/7 | 5/7 |
 | Python | 3.15.2 | 3.15.2 | 3.15.2 | 3.15.2 |
-| App libraries verified via SBOM | pending | pending | 7/9 | pending |
+| App libraries verified via SBOM | 0/9 | 0/9 | 7/9 | 7/9 |
+| Python package verification summary | 0/10 | 0/9 | 7/10 | 7/9 |
+| Archive artifact count verified | 0/11 | 0/10 | 7/11 | 7/10 |
 
 A base was flagged as outdated, C was not. This explains the different health scores; do not attribute it to Libraries. Base digests A/C and B/D still need comparison. B and D have license and attestation policy findings.
 
@@ -331,7 +333,7 @@ docker build --no-cache --progress=plain --secret id=netrc,env=NETRC_CONTENTS -f
 
 All nine packages installed from the Chainguard index with the same versions. Runtime base digest: sha256:132d5a4bcae283946e429b5f727acd8e13188c56d8cc0dc86a9c4e4c7be50797. Final manifest list digest: sha256:f04f0ca9ba2207f8018a9ff9c3de40b18c24ea3d0b348c3f7db254ae14ef0869.
 
-Image built successfully. Dashboard running on port 8084, healthy, Python 3.15.2, Linux aarch64, 9 installed app libraries. Scout: 0 CVEs, 71 packages, B (78%), 5/7 policies, non-root, 28.8 MB content, 120 MB disk. Copyleft and missing required attestations flagged. A and B rerun with unchanged results. Python 3.15.2 confirmed for A, B and D. C subsequently built successfully. Direct chainctl verification of local tags failed; docker save and docker-archive: verification worked for C. Need final A, B and D summaries. Hash update coverage is not the same as verification of Chainguard-built packages. Check that uv.lock still agrees with the exported requirements after the hash update.
+Image built successfully. Dashboard running on port 8084, healthy, Python 3.15.2, Linux aarch64, 9 installed app libraries. Scout: 0 CVEs, 71 packages, B (78%), 5/7 policies, non-root, 28.8 MB content, 120 MB disk. Copyleft and missing required attestations flagged. A and B rerun with unchanged results. Python 3.15.2 confirmed for A, B and D. C subsequently built successfully. Direct chainctl verification of local tags failed; docker save and docker-archive: verification worked for C. Final verification of all four archives completed on 8 Dec. Hash update coverage is not the same as verification of Chainguard-built packages. Check that uv.lock still agrees with the exported requirements after the hash update.
 
 Screenshots from 8 Dec (PNG upload pending):
 
@@ -344,6 +346,29 @@ Screenshots from 8 Dec (PNG upload pending):
 ![Scout results and verification error](screenshots/m3-cg-full-scout.png)
 
 ![Image sizes and Python versions](screenshots/m3-final-comparison.png)
+
+### Final verification - 8 Dec
+
+```bash
+cd ~/chainguard-lab/verification
+for variant in standard cg-containers cg-libraries cg-full; do
+  echo "========== $variant =========="
+  chainctl libraries verify "docker-archive:$PWD/$variant.tar"
+done
+docker image ls lab2
+```
+
+A and B: none of the nine application packages verified as Chainguard-built. C and D: seven of nine verified via per-package SBOMs. MarkupSafe 3.0.4 and python-dateutil 4.0.0 not verified. The standard Python images also have pip 26.2.2, so the Python package summary denominator is 10 instead of 9. Archive artifact counts are one higher for each image; use the application-only count for comparison.
+
+Same app, same versions. In this test, Containers reduced detected CVEs from 52 to 0; Libraries increased verified app package coverage from 0/9 to 7/9 without changing the CVE count. Both combined in D. No signed provenance verification or strict library policy test yet. Exact base digest parity remains unconfirmed.
+
+Screenshots (PNG upload pending):
+
+![Standard and CG Containers verification](screenshots/m3-final-verification-ab.png)
+
+![CG Libraries and Full CG verification](screenshots/m3-final-verification-cd.png)
+
+![Final verification and image sizes](screenshots/m3-final-image-sizes.png)
 
 ## Notes
 
