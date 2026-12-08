@@ -660,9 +660,17 @@ Installed kind 0.33.0, kubectl 1.37.3 and Helm 4.3.3 on macOS ARM64. Created clu
 
 ![Kind cluster creation and image import](screenshots/lab6a-kind-cluster.png)
 
-### B - Deploy both dashboards (next)
+### B - Deploy both dashboards
 
-Created lab6/deployments.yaml with namespace lab6, two deployments and two ClusterIP services. Images use imagePullPolicy: Never because they were loaded locally. HTTP readiness probes use /health on port 8080. Wait for node readiness before applying. Test both deployments through port forwarding. No admission policy applied yet. Results pending.
+Created lab6/deployments.yaml with namespace lab6, two deployments and two ClusterIP services. Images use imagePullPolicy: Never because they were loaded locally. HTTP readiness probes use /health on port 8080. Both deployments rolled out successfully: 1/1 Ready, both pods Running, zero restarts. Services on port 8080. Port forwarding 8091 (standard) and 8092 (CG full) showed healthy dashboards, Python 3.15.2 on aarch64. Standard showed 10 installed Python packages and PyPI registry; CG full showed 9 and Chainguard registry. No admission policy applied yet.
+
+![Standard dashboard in Kubernetes](screenshots/lab6b-dashboard-standard.png)
+
+![Chainguard dashboard in Kubernetes](screenshots/lab6b-dashboard-cg-full.png)
+
+### C - Install Kyverno admission controller (next)
+
+Install Kyverno using its Helm chart into a dedicated kyverno namespace on the local kind cluster. Confirm controller deployments and webhook configuration before applying any policy. Installation not yet tested. Kubernetes 1.37 compatibility with the selected chart must be checked. Next: use a separate namespace for signed public image admission tests so existing dashboard workloads are not disrupted.
 
 
 
