@@ -274,7 +274,18 @@ Next: build with the same standard Python base as A, then scan and verify the Li
 
 ### D - Full Chainguard
 
-Not started. Combine Chainguard Libraries and Containers.
+Copied the app and lockfile from C and created a Chainguard multi-stage Dockerfile with BuildKit netrc secret and pip --require-hashes.
+
+First build failed on blinker 1.9.0:
+
+```text
+ERROR: THESE PACKAGES DO NOT MATCH THE HASHES FROM THE REQUIREMENTS FILE.
+Expected sha256 b4ce2265...
+Expected or     ba0efaa9...
+Got             90c25a66...
+```
+
+The two expected hashes match the public PyPI source archive and wheel. The downloaded wheel came from the Chainguard registry. pip correctly stopped the build; the image does not exist yet. Next: regenerate requirements.txt from the Chainguard lockfile and check hashes before rebuilding. Keep --require-hashes enabled. No final container scan yet.
 
 ## Notes
 
