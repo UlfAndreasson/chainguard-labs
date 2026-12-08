@@ -1,4 +1,4 @@
-Xname: LAB 4 - Supply Chain CI
+name: LAB 4 - Supply Chain CI
 
 on:
   workflow_dispatch:
