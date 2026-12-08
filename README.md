@@ -370,10 +370,43 @@ Screenshots (PNG upload pending):
 
 ![Final verification and image sizes](screenshots/m3-final-image-sizes.png)
 
+## Lab 3 - Dependency Policy & Enforcement (8 Dec)
+
+### A - Baseline: Chainguard + Upstream
+
+Created a separate lab3 directory. Checked Starter account and Libraries configuration.
+
+```bash
+chainctl libraries entitlements list --parent=<org>
+chainctl libraries policy list --parent=<org>
+chainctl starter status
+```
+
+All five ecosystems have POLICY_CHAINGUARD_AND_UPSTREAM. Starter READY, 0/5 images selected. Listed policy: default-7d-cooldown (SYSTEM, 7 days, upstream cooldown plus malware gate). No custom policy listed. Active policy bindings not checked yet.
+
+Created pyproject.toml with blinker==1.9.0, markupsafe==3.0.4 and python-dateutil==4.0.0. Python >=3.15.2, only Chainguard index configured.
+
+```bash
+uv sync --no-cache
+uv tree
+chainctl libraries verify --detailed .venv/
+```
+
+All four packages installed successfully (including transitive tzdata).
+
+| Package | Version | Installed | Verified CG-built |
+|---|---|---|---|
+| blinker | 1.9.0 | yes | yes |
+| markupsafe | 3.0.4 | yes | no |
+| python-dateutil | 4.0.0 | yes | no |
+| tzdata | 2026.6 | yes | yes |
+
+2/4 (50%) verified via per-package SBOM supplier field. This is the baseline. No blocking, cooldown or malware test performed yet. No organization policy changed.
+
 ## Notes
 
 - 0 CVEs means none detected by the scanner at that point, not a guarantee of security.
 - MCP gives the agent access to information; it does not enforce package policy.
 - A Chainguard registry source is not proof of a Chainguard-built package. Verify the actual artifact.
-- Later labs: dependency enforcement, CI/CD, signing and attestations, Kubernetes, Checks/Workspaces.
+- Later labs: CI/CD, signing and attestations, Kubernetes, Checks/Workspaces.
 - Screenshots are included above where available.
