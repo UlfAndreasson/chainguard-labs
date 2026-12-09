@@ -93,7 +93,7 @@ claude mcp add --transport http --scope local cg-docs https://mcp.edu.chainguard
 claude mcp list
 ```
 
-Used chainctl tokens / headersHelper for the authenticated MCP servers. Claude made calls to all four. Libraries CVE API calls didn't work on my account.
+Used chainctl tokens / headersHelper for the authenticated MCP servers. Claude made calls to all four. Libraries CVE API calls didn't work on my account (need to pay??). Didnt think about the Malware blame it on the beta ;-) ) 
 
 ### Python dependencies
 
