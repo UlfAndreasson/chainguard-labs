@@ -150,7 +150,7 @@ docker scout quickview lab2:standard
 **B – CG Python + PyPI**
 
 ```bash
-cd ../cg-containers
+cd lab2/cg-containers
 docker build -f Dockerfile.cg -t lab2:cg-containers .
 docker run -d --rm --name lab2-cg-containers -p 127.0.0.1:8082:8080 lab2:cg-containers
 docker scout quickview lab2:cg-containers
@@ -170,7 +170,7 @@ Use a fresh token name if needed. BuildKit passes netrc as a secret, not an imag
 **C – Standard Python + CG Libraries**
 
 ```bash
-cd ../cg-libraries
+cd lab2/cg-libraries
 docker build --secret id=netrc,env=NETRC_CONTENTS -f Dockerfile.cg-libraries -t lab2:cg-libraries .
 docker run -d --rm --name lab2-cg-libraries -p 127.0.0.1:8083:8080 lab2:cg-libraries
 docker scout quickview lab2:cg-libraries
@@ -179,7 +179,7 @@ docker scout quickview lab2:cg-libraries
 **D – CG Python + CG Libraries**
 
 ```bash
-cd ../cg-full
+cd lab2/cg-full
 docker build --secret id=netrc,env=NETRC_CONTENTS -f Dockerfile.cg-full -t lab2:cg-full .
 docker run -d --rm --name lab2-cg-full -p 127.0.0.1:8084:8080 lab2:cg-full
 docker scout quickview lab2:cg-full
