@@ -1,16 +1,15 @@
 # Screenshots
 
-M1:
+Images used in the main [README](../README.md):
 
-- [MCP calls](m1-mcp-calls.png)
-- [MCP tools](m1-mcp-tools.png)
-- [Dashboard](m1-dashboard.png)
-- [Installed packages](m1-dashboard-packages.png)
+- [lab3-cooldown-and-claude-policy.png](lab3-cooldown-and-claude-policy.png)
+- [lab4b-security-gate.png](lab4b-security-gate.png)
+- [lab5a-signature-verification.png](lab5a-signature-verification.png)
+- [lab5e-signature-gate.png](lab5e-signature-gate.png)
+- [lab6b-dashboard-cg-full.png](lab6b-dashboard-cg-full.png)
+- [lab6c-kyverno-install.png](lab6c-kyverno-install.png)
+- [lab7c-workspace-health.png](lab7c-workspace-health.png)
+- [m3-cg-full-dashboard.png](m3-cg-full-dashboard.png)
+- [m3-final-verification-cd.png](m3-final-verification-cd.png)
 
-M3:
-
-- [Standard dependencies](m3-standard-dependencies.png)
-- [Standard dashboard](m3-standard-dashboard.png)
-- [Standard Scout results](m3-standard-scout.png)
-- [Standard CVE summary](m3-standard-cve-summary.png)
-- [Chainguard Containers Scout results](m3-cg-containers-scout.png)
+[Earlier screenshots](https://github.com/UlfAndreasson/chainguard-labs/tree/cc7c12752e2a25f9d614662b0f2bcaf86b8cfa11/screenshots) remain available in Git history.

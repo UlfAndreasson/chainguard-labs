@@ -28,14 +28,14 @@ Built a small Flask dashboard + date validation API. Same app for the four tests
 
 ![Dashboard – CG full](screenshots/m3-cg-full-dashboard.png)
 
-[Scout – standard](screenshots/m3-standard-scout.png) / [CG base](screenshots/m3-cg-containers-scout.png) / [MCP calls](screenshots/m1-mcp-calls.png)
+[Scout – standard](https://github.com/UlfAndreasson/chainguard-labs/blob/cc7c12752e2a25f9d614662b0f2bcaf86b8cfa11/screenshots/m3-standard-scout.png) / [CG base](https://github.com/UlfAndreasson/chainguard-labs/blob/cc7c12752e2a25f9d614662b0f2bcaf86b8cfa11/screenshots/m3-cg-containers-scout.png) / [MCP calls](https://github.com/UlfAndreasson/chainguard-labs/blob/cc7c12752e2a25f9d614662b0f2bcaf86b8cfa11/screenshots/m1-mcp-calls.png)
 
 - Same library versions; exact base digest parity not checked.
 - MarkupSafe + python-dateutil not verified. CG index does not mean CG-built.
 - Blinker hash mismatch! Fixed with `chainctl libraries update-hashes`. Kept hash checking on.
 - Containers = fewer CVEs/packages. Libraries = control and package origin.
 
-![Library verification](screenshots/m3-cg-libraries-verification.png)
+[Library verification](https://github.com/UlfAndreasson/chainguard-labs/blob/cc7c12752e2a25f9d614662b0f2bcaf86b8cfa11/screenshots/m3-cg-libraries-verification.png)
 
 ## 3. Dependency policy
 
@@ -45,7 +45,7 @@ Starter: CG + upstream, 7-day cooldown in ENFORCE.
 - Claude Code followed instructions, no fallback to PyPI in this test.
 - Custom policy creation denied (permissions). Malware gate not tested.
 
-[Cooldown test](screenshots/lab3-cooldown-and-claude-policy.png) / [Claude test](screenshots/lab3-claude-enforcement.png)
+[Cooldown test](screenshots/lab3-cooldown-and-claude-policy.png) / [Claude test](https://github.com/UlfAndreasson/chainguard-labs/blob/cc7c12752e2a25f9d614662b0f2bcaf86b8cfa11/screenshots/lab3-claude-enforcement.png)
 
 ## 4. GitHub Actions
 
@@ -56,7 +56,7 @@ Starter: CG + upstream, 7-day cooldown in ENFORCE.
 
 ![CVE gate](screenshots/lab4b-security-gate.png)
 
-[CI runs](https://github.com/UlfAndreasson/chainguard-labs/actions) / [Library verification](screenshots/lab4c-verification.png) / [Dependency gate](screenshots/lab4d-policy-gate.png)
+[CI runs](https://github.com/UlfAndreasson/chainguard-labs/actions) / [Library verification](https://github.com/UlfAndreasson/chainguard-labs/blob/cc7c12752e2a25f9d614662b0f2bcaf86b8cfa11/screenshots/lab4c-verification.png) / [Dependency gate](https://github.com/UlfAndreasson/chainguard-labs/blob/cc7c12752e2a25f9d614662b0f2bcaf86b8cfa11/screenshots/lab4d-policy-gate.png)
 
 ## 5. Signing / SBOM / SLSA
 
