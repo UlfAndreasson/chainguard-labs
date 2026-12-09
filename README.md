@@ -46,7 +46,7 @@ CG shell test failed as expected – no /bin/sh. Same Nginx functionality, fewer
 
 ### B. Small Python / Flask application
 
-Next: my own app rather than just a ready-made Nginx image. 
+Next: A small simple app rather than just a ready-made Nginx image. 
 
 - Standard Python base vs Chainguard multi-stage build.
 - Both used PyPI, not CG Libraries.
