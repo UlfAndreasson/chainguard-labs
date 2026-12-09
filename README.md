@@ -1,6 +1,6 @@
 # Chainguard – hands-on labs
 
-Ulf Andreasson | 6–8 Dec 2026
+Ulf Andreasson | 7–8 Dec 2026
 
 My objective was to look at Chainguard products, but also see how they work together and what value they bring to an enterprise customer. I stood up a small Python/Flask app for most of my testing, with Claude and ChatGPT helping me.
 
@@ -92,13 +92,12 @@ chainctl auth login --social-login email
 chainctl auth configure-docker
 chainctl libraries entitlements list --parent="$CG_ORG"
 ```
-
 Starter: Python, Java, JS, Go and .NET. CG + upstream.
 
 Claude Code MCP – docs, OCI, API and skills (local scope). Example for docs and authenticated API:
 
 ```bash
-cd "lab2/m1"
+cd "lab2/"
 claude mcp add --transport http --scope local cg-docs https://mcp.edu.chainguard.dev/mcp
 chainctl auth login --social-login email --audience=https://console-api.enforce.dev/mcp
 claude mcp add-json cg-api '{"type":"http","url":"https://console-api.enforce.dev/mcp","headersHelper":"echo \"{\\\"Authorization\\\": \\\"Bearer $(chainctl auth token --audience=https://console-api.enforce.dev/mcp)\\\"}\""}' --scope local
@@ -128,13 +127,13 @@ authenticate = "always"
 ```
 
 ```bash
-cd "lab2/m1"
+cd "lab2/"
 uv lock --no-cache
 uv sync --locked --no-dev --no-cache
 chainctl libraries verify --detailed .venv/
 ```
 
-First M1 test: 8/9 libraries verified as CG-built. [M1 dashboard build/run](lab2/m1/README.md).
+First test: 8/9 libraries verified as CG-built. [M1 dashboard build/run](lab2/m1/README.md).
 
 - **CG-built:** Securely rebuilt from source.
 - **Upstream:** Original packages served through CG policy controls.
@@ -178,9 +177,6 @@ docker run -d --rm --name lab2-cg-containers -p 127.0.0.1:8082:8080 lab2:cg-cont
 curl -fsS --retry 5 --retry-all-errors http://localhost:8082/health
 docker scout quickview lab2:cg-containers
 ```
-
-CG builder: latest-dev, runtime: latest, copy venv, UID 65532.
-
 C and D use the BuildKit netrc secret set above. Both already have CG-compatible hashes in requirements.txt; keep hash checking enabled.
 
 **C – Standard Python + CG Libraries**
@@ -214,7 +210,7 @@ for variant in standard cg-containers cg-libraries cg-full; do
 done
 ```
 
-For detailed CVE output: `docker scout cves lab2:standard` (or any of the other tags). Dashboards: http://localhost:8081/ to http://localhost:8084/. If rerunning, stop earlier containers with the same names first.
+For detailed CVE output: `docker scout cves lab2:standard` (or any of the other tags). Dashboards: http://localhost:8081/ to 8084/.
 
 Verified 7/9 via per-package SBOMs. MarkupSafe and python-dateutil not verified; dateutil 4.0.0 upstream. 
 
@@ -224,7 +220,7 @@ What I found interesting is that Containers and Libraries address different part
 
 ## 3. Library policy + AI agents
 
-Existing system policy: malware gate + 7-day upstream cooldown, ENFORCE. Use the Python index credentials from Lab 2. FastAPI versions below are the original 8 Dec example. After the cooldown expires (13 Dec), select a new benign upstream release within the cooldown window and a known allowed version.
+Existing system policy: malware gate + 7-day upstream cooldown, ENFORCE. FastAPI versions below are the original 8 Dec example.
 
 ```bash
 cd "lab3"
@@ -258,7 +254,7 @@ Custom policies and malware detection not demonstrated.
 
 ![Cooldown and Claude](screenshots/lab3-cooldown-and-claude-policy.png)
 
-MCP gives the agent context, but security is enforced at the package registry level. We don't have to rely entirely on developers or AI agents making the right decisions. I see this becoming increasingly important as organisations adopt AI-assisted software development. Agent instructions alone are not a security boundary.
+MCP gives the agent context, but security is enforced at the package registry level. We don't have to rely entirely on developers or AI agents making the right decisions. Thsi is becoming increasingly important as companies adopt AI-assisted software development. Agent instructions alone are not a security boundary.
 
 ## 4. CI/CD – GitHub Actions
 
@@ -274,7 +270,7 @@ gh secret set DOCKERHUB_USER
 gh secret set DOCKERHUB_TOKEN
 ```
 
-Enter your Docker Hub username and read-only access token when prompted. Select the newly triggered run when using `gh run watch`. Refresh the CG secrets when the pull token expires.
+Enter your Docker Hub username and read-only access token when prompted. Select the newly triggered run when using `gh run watch`.
 
 A – Build + runtime
 
@@ -331,8 +327,6 @@ FastAPI 0.165.0 passed, 0.165.2 failed. CI could not download the blocked versio
 
 ![CVE gate](screenshots/lab4b-security-gate.png)
 
-[Library verification](screenshots/lab4c-verification.png) / [Dependency gate](screenshots/lab4d-policy-gate.png) / [Actions runs](https://github.com/UlfAndreasson/chainguard-labs/actions)
-
 Both versions built and ran successfully, but only the CG version passed the vulnerability gate. This means, in real life, catching problems before deployment rather than opening tickets afterwards :-) 
 
 ## 5. Signing, SBOM, SLSA
@@ -341,10 +335,10 @@ Cosign + crane. Digest, not just a tag. Verified the expected Chainguard release
 
 ```bash
 brew install cosign crane jq
-cd "lab5"
 ```
 
 ```bash
+cd "lab5"
 CG_REPO="cgr.dev/chainguard/python"
 CG_IMAGE="${CG_REPO}@$(crane digest "${CG_REPO}:latest")"
 ISSUER=https://token.actions.githubusercontent.com
@@ -575,4 +569,4 @@ A few things to remember / look at next:
 - CVE scan and signed provenance are different controls.
 - This was a lab, not a production deployment.
 
-[Short notes](LAB-NOTES.md) | [Full original lab log](https://github.com/UlfAndreasson/chainguard-labs/blob/original-before-cleanup/README.md)
+[Short notes](LAB-NOTES.md) 
