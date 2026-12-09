@@ -6,18 +6,7 @@ My objective was to look at Chainguard products, but also see how they work toge
 
 Started with containers and CVEs, then moved on to libraries, policies, CI/CD, signing, Kubernetes and finally Workspaces and Checks.
 
-## Setup
-
-Mac with Docker Desktop (including Scout), Homebrew, GitHub CLI and Claude Code. Clone the repo and keep the path for the following commands.
-
-```bash
-git clone https://github.com/UlfAndreasson/chainguard-labs.git
-cd chainguard-labs
-export LAB_ROOT="$PWD"
-export CG_ORG="andreasson.co.uk" # replace with your own CG organisation
-```
-
-All results and screenshots below are from my 6–8 Dec tests. Some local sources were reconstructed afterwards (see the individual lab READMEs). New builds may give different CVE counts, image sizes and library coverage as tags, packages and scanner data change. The cooldown test is time-limited.
+Mac(s) with Docker Desktop (including Scout), Homebrew, GitHub CLI and Claude Code. 
 
 ## 1. Containers (M1)
 
