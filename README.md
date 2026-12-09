@@ -132,7 +132,7 @@ Flask dashboard + date validation API. Python 3.15.2, Flask 3.1.3, dateutil 4.0.
 
 52 -> 0 detected CVEs, 54% fewer image packages, 43% less image content (A vs D).
 
-Std and CG libs both had 52 CVEs. Same standard Python/OS base type; only the source of the nine app dependencies changed. None of the four packages with HIGH findings in Lab 4 (OpenSSL, msgpack, urllib3, setuptools) were among those nine. Haven't compared all 52 findings individually.
+The difference between Standard and CG Libraries is the source of the application libraries (PyPI vs Chainguard Libraries), while both use the same standard Python/Debian base type. This explains why both had 52 CVEs, despite 7/9 application libraries being verified as CG-built. None of the four packages with HIGH findings in Lab 4 (OpenSSL, msgpack, urllib3, setuptools) were among those nine. Haven't compared all 52 findings individually.
 
 ![Full CG dashboard](screenshots/m3-cg-full-dashboard.png)
 
