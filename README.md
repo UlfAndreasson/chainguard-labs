@@ -6,7 +6,9 @@ My objective was to look at Chainguard products, but also see how they work toge
 
 Started with containers and CVEs, then moved on to libraries, policies, CI/CD, signing, Kubernetes and finally Workspaces and Checks.
 
-Mac(s) with Docker Desktop (including Scout), Homebrew, GitHub CLI and Claude Code. 
+Mac(s) with Docker Desktop (including Scout), Homebrew, GitHub CLI and Claude Code.
+
+Use the repo root as the starting point for each `cd "lab..."` command or block marked `# From repo root`. 
 
 ## 1. Containers (M1)
 
@@ -96,7 +98,7 @@ Starter: Python, Java, JS, Go and .NET. CG + upstream.
 Claude Code MCP – docs, OCI, API and skills (local scope). Example for docs and authenticated API:
 
 ```bash
-cd "$LAB_ROOT/lab2/m1"
+cd "lab2/m1"
 claude mcp add --transport http --scope local cg-docs https://mcp.edu.chainguard.dev/mcp
 chainctl auth login --social-login email --audience=https://console-api.enforce.dev/mcp
 claude mcp add-json cg-api '{"type":"http","url":"https://console-api.enforce.dev/mcp","headersHelper":"echo \"{\\\"Authorization\\\": \\\"Bearer $(chainctl auth token --audience=https://console-api.enforce.dev/mcp)\\\"}\""}' --scope local
@@ -126,7 +128,7 @@ authenticate = "always"
 ```
 
 ```bash
-cd "$LAB_ROOT/lab2/m1"
+cd "lab2/m1"
 uv lock --no-cache
 uv sync --locked --no-dev --no-cache
 chainctl libraries verify --detailed .venv/
@@ -160,7 +162,7 @@ All four directories contain the app, Dockerfile and pinned requirements. Open e
 **A – Standard Python + PyPI**
 
 ```bash
-cd "$LAB_ROOT/lab2/standard"
+cd "lab2/standard"
 docker build -f Dockerfile.standard -t lab2:standard .
 docker run -d --rm --name lab2-standard -p 127.0.0.1:8081:8080 lab2:standard
 curl -fsS --retry 5 --retry-all-errors http://localhost:8081/health
@@ -170,7 +172,7 @@ docker scout quickview lab2:standard
 **B – CG Python + PyPI**
 
 ```bash
-cd "$LAB_ROOT/lab2/cg-containers"
+cd "lab2/cg-containers"
 docker build -f Dockerfile.cg -t lab2:cg-containers .
 docker run -d --rm --name lab2-cg-containers -p 127.0.0.1:8082:8080 lab2:cg-containers
 curl -fsS --retry 5 --retry-all-errors http://localhost:8082/health
@@ -184,7 +186,7 @@ C and D use the BuildKit netrc secret set above. Both already have CG-compatible
 **C – Standard Python + CG Libraries**
 
 ```bash
-cd "$LAB_ROOT/lab2/cg-libraries"
+cd "lab2/cg-libraries"
 docker build --secret id=netrc,env=NETRC_CONTENTS -f Dockerfile.cg-libraries -t lab2:cg-libraries .
 docker run -d --rm --name lab2-cg-libraries -p 127.0.0.1:8083:8080 lab2:cg-libraries
 curl -fsS --retry 5 --retry-all-errors http://localhost:8083/health
@@ -194,7 +196,7 @@ docker scout quickview lab2:cg-libraries
 **D – CG Python + CG Libraries**
 
 ```bash
-cd "$LAB_ROOT/lab2/cg-full"
+cd "lab2/cg-full"
 docker build --secret id=netrc,env=NETRC_CONTENTS -f Dockerfile.cg-full -t lab2:cg-full .
 docker run -d --rm --name lab2-cg-full -p 127.0.0.1:8084:8080 lab2:cg-full
 curl -fsS --retry 5 --retry-all-errors http://localhost:8084/health
@@ -225,7 +227,7 @@ What I found interesting is that Containers and Libraries address different part
 Existing system policy: malware gate + 7-day upstream cooldown, ENFORCE. Use the Python index credentials from Lab 2. FastAPI versions below are the original 8 Dec example. After the cooldown expires (13 Dec), select a new benign upstream release within the cooldown window and a known allowed version.
 
 ```bash
-cd "$LAB_ROOT/lab3"
+cd "lab3"
 chainctl libraries policy list --parent="$CG_ORG"
 chainctl libraries policy binding list --parent="$CG_ORG"
 uv venv .venv-cooldown --python 3.15.2
@@ -265,7 +267,7 @@ Reused the same two dashboard images. GitHub runners = AMD64, my Mac = ARM64.
 From the repo root, with GitHub CLI authenticated, Actions enabled and a valid CG pull token (Lab 2):
 
 ```bash
-cd "$LAB_ROOT"
+# From repo root
 printf '%s' "$CHAINGUARD_PYTHON_IDENTITY_ID" | gh secret set CG_PYTHON_IDENTITY
 printf '%s' "$CHAINGUARD_PYTHON_TOKEN" | gh secret set CG_PYTHON_TOKEN
 gh secret set DOCKERHUB_USER
@@ -313,7 +315,7 @@ Verified locally after downloading CI artifacts: 0/9 vs 7/9.
 D – Dependency gate
 
 ```bash
-cd "$LAB_ROOT"
+# From repo root
 gh workflow run lab4-policy.yml
 gh run watch
 chainctl libraries packages blocked --parent="$CG_ORG" --ecosystem=PYTHON --package=fastapi --mode=ENFORCE
@@ -339,7 +341,7 @@ Cosign + crane. Digest, not just a tag. Verified the expected Chainguard release
 
 ```bash
 brew install cosign crane jq
-cd "$LAB_ROOT/lab5"
+cd "lab5"
 ```
 
 ```bash
@@ -383,7 +385,7 @@ No signatures found.
 Signed my own dashboard too, using Cosign keys and a local OCI registry. The script starts the registry, pushes the two Lab 2 images, signs CG full, and verifies both.
 
 ```bash
-cd "$LAB_ROOT/lab5"
+cd "lab5"
 bash sign-local.sh
 ```
 
@@ -392,7 +394,7 @@ Enter a password for the lab key. Signed app verifies, unsigned app fails (expec
 CI signature gate:
 
 ```bash
-cd "$LAB_ROOT"
+# From repo root
 gh workflow run lab5-signature.yml
 gh run watch
 ```
@@ -405,7 +407,7 @@ Kind on my Mac. Both apps running, 1/1 Ready, zero restarts.
 
 ```bash
 brew install kind kubectl helm
-cd "$LAB_ROOT"
+# From repo root
 kind create cluster --name chainguard-lab
 kubectl config use-context kind-chainguard-lab
 kubectl --context kind-chainguard-lab wait --for=condition=Ready nodes --all --timeout=180s
@@ -476,7 +478,7 @@ Together with the CI gates, signature, SBOM and provenance verification in Labs 
 Starter: 500 vCPU-hours/month each. One concurrent Workspace.
 
 ```bash
-cd "$LAB_ROOT"
+# From repo root
 chainctl develop init --parent "$CG_ORG"
 chainctl develop doctor --parent "$CG_ORG"
 
@@ -513,7 +515,7 @@ Checks – manual run + automatic GitHub PR. Use the saved [ci.yaml](lab7/ci.yam
 Back on the Mac (outside Workspace), start from a clean main branch:
 
 ```bash
-cd "$LAB_ROOT"
+# From repo root
 git switch main
 git pull --ff-only
 git switch -c "checks-retest-$(date +%s)"
