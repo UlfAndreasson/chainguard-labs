@@ -1,16 +1,10 @@
 # Chainguard – hands-on labs
 
-Ulf Andreasson | 7–8 Dec 2026
-
-Mac M1 / M3, Docker Desktop, Claude Code, uv, chainctl, GitHub Actions, Kind and Kyverno.
+Ulf Andreasson | 6–8 Dec 2026
 
 I wanted to understand the different Chainguard products, how they fit together and what this could mean for a customer. I used a small Python/Flask application for most of the tests, with Claude and ChatGPT helping me with the code and troubleshooting.
 
 Started with containers and CVEs, then moved on to libraries, policies, CI/CD, signing, Kubernetes and finally Workspaces and Checks.
-
-Source files: [Lab 1](lab1/) | [Lab 2](lab2/) | [Lab 3](lab3/) | [Lab 4](lab4/) | [Lab 5](lab5/) | [Lab 6](lab6/) | [Lab 7](lab7/).
-
-Lab 1 and some local files reconstructed on 9 Dec; see each folder for scope. Historical scan results below are from the original runs.
 
 ## 1. Containers (M1)
 
@@ -52,7 +46,7 @@ CG shell test failed as expected – no /bin/sh. Same Nginx functionality, fewer
 
 ### B. Small Python / Flask application
 
-Next: my own app rather than just a ready-made Nginx image. Build from the [lab1 directory](lab1/); Flask files reconstructed.
+Next: my own app rather than just a ready-made Nginx image. 
 
 - Standard Python base vs Chainguard multi-stage build.
 - Both used PyPI, not CG Libraries.
@@ -80,7 +74,7 @@ Where do the CVEs come from?
 - Python runtime and tooling: Python, pip and bundled libraries.
 - App dependencies: Flask, Jinja2, etc. Both builds used PyPI in this test.
 
-Later Lab 4 scan: 9 HIGH findings in standard Python – 3 OpenSSL (Debian), 3 msgpack, 2 urllib3 and 1 setuptools (Python packages). The latter three were not among my nine app dependencies; exact origin within the image not checked.
+Lab 4 scan: 9 HIGH findings in standard Python – 3 OpenSSL (Debian), 3 msgpack, 2 urllib3 and 1 setuptools (Python packages). The latter three were not among my nine app dependencies; exact origin within the image not checked.
 
 In Lab 2, the CG multi-stage build used `python -m venv --without-pip /venv`, leaving builder pip tooling behind. Switching to CG Libraries alone doesn't replace the base OS or its bundled Python tooling.
 
@@ -100,7 +94,6 @@ brew install uv
 ```
 
 Starter: Python, Java, JS, Go and .NET. CG + upstream.
-
 Claude Code MCP – docs, OCI, API and skills.
 
 ```bash
@@ -150,7 +143,7 @@ Flask dashboard + date validation API. Python 3.15.2, Flask 3.1.3, dateutil 4.0.
 
 52 -> 0 detected CVEs, 54% fewer image packages, 43% less image content (A vs D).
 
-A and C both had 52 CVEs. Same standard Python/OS base type; only the source of the nine app dependencies changed. None of the four packages with HIGH findings in Lab 4 (OpenSSL, msgpack, urllib3, setuptools) were among those nine. Haven't compared all 52 findings individually.
+Std and CG libs both had 52 CVEs. Same standard Python/OS base type; only the source of the nine app dependencies changed. None of the four packages with HIGH findings in Lab 4 (OpenSSL, msgpack, urllib3, setuptools) were among those nine. Haven't compared all 52 findings individually.
 
 ![Full CG dashboard](screenshots/m3-cg-full-dashboard.png)
 
