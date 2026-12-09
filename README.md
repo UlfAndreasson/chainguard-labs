@@ -154,7 +154,7 @@ uv sync --locked --no-dev --no-cache
 chainctl libraries verify --detailed .venv/
 ```
 
-First M1 test: 8/9 libraries verified as CG-built.
+First M1 test: 8/9 libraries verified as CG-built. [M1 dashboard build/run](lab2/m1/README.md).
 
 - **CG-built:** Securely rebuilt from source.
 - **Upstream:** Original packages served through CG policy controls.
@@ -185,6 +185,7 @@ All four directories contain the app, Dockerfile and pinned requirements. Open e
 cd "$LAB_ROOT/lab2/standard"
 docker build -f Dockerfile.standard -t lab2:standard .
 docker run -d --rm --name lab2-standard -p 127.0.0.1:8081:8080 lab2:standard
+curl -fsS --retry 5 --retry-all-errors http://localhost:8081/health
 docker scout quickview lab2:standard
 ```
 
@@ -194,6 +195,7 @@ docker scout quickview lab2:standard
 cd "$LAB_ROOT/lab2/cg-containers"
 docker build -f Dockerfile.cg -t lab2:cg-containers .
 docker run -d --rm --name lab2-cg-containers -p 127.0.0.1:8082:8080 lab2:cg-containers
+curl -fsS --retry 5 --retry-all-errors http://localhost:8082/health
 docker scout quickview lab2:cg-containers
 ```
 
@@ -207,6 +209,7 @@ C and D use the BuildKit netrc secret set above. Both already have CG-compatible
 cd "$LAB_ROOT/lab2/cg-libraries"
 docker build --secret id=netrc,env=NETRC_CONTENTS -f Dockerfile.cg-libraries -t lab2:cg-libraries .
 docker run -d --rm --name lab2-cg-libraries -p 127.0.0.1:8083:8080 lab2:cg-libraries
+curl -fsS --retry 5 --retry-all-errors http://localhost:8083/health
 docker scout quickview lab2:cg-libraries
 ```
 
@@ -216,6 +219,7 @@ docker scout quickview lab2:cg-libraries
 cd "$LAB_ROOT/lab2/cg-full"
 docker build --secret id=netrc,env=NETRC_CONTENTS -f Dockerfile.cg-full -t lab2:cg-full .
 docker run -d --rm --name lab2-cg-full -p 127.0.0.1:8084:8080 lab2:cg-full
+curl -fsS --retry 5 --retry-all-errors http://localhost:8084/health
 docker scout quickview lab2:cg-full
 unset NETRC_CONTENTS
 ```
@@ -284,8 +288,8 @@ From the repo root, with GitHub CLI authenticated, Actions enabled and a valid C
 
 ```bash
 cd "$LAB_ROOT"
-gh secret set CG_PYTHON_IDENTITY --body "$CHAINGUARD_PYTHON_IDENTITY_ID"
-gh secret set CG_PYTHON_TOKEN --body "$CHAINGUARD_PYTHON_TOKEN"
+printf '%s' "$CHAINGUARD_PYTHON_IDENTITY_ID" | gh secret set CG_PYTHON_IDENTITY
+printf '%s' "$CHAINGUARD_PYTHON_TOKEN" | gh secret set CG_PYTHON_TOKEN
 gh secret set DOCKERHUB_USER
 gh secret set DOCKERHUB_TOKEN
 ```
@@ -317,7 +321,8 @@ gh workflow run lab4-libraries.yml
 gh run watch
 gh run list --workflow lab4-libraries.yml --limit 3
 # Set RUN_ID to the new completed run ID from the list.
-read "RUN_ID?Run ID: "
+printf 'Run ID: '
+read -r RUN_ID
 VERIFY_DIR="$(mktemp -d)"
 gh run download "$RUN_ID" -D "$VERIFY_DIR"
 cd "$VERIFY_DIR"
@@ -330,12 +335,13 @@ Verified locally after downloading CI artifacts: 0/9 vs 7/9.
 D – Dependency gate
 
 ```bash
+cd "$LAB_ROOT"
 gh workflow run lab4-policy.yml
 gh run watch
 chainctl libraries packages blocked --parent="$CG_ORG" --ecosystem=PYTHON --package=fastapi --mode=ENFORCE
 ```
 
-FastAPI 0.165.0 passed, 0.165.2 failed. CI could not download the blocked version. For a later repeat, update the version matrix in `.github/workflows/lab4-policy.yml` to the currently allowed/blocked versions from Lab 3 before triggering it.
+FastAPI 0.165.0 passed, 0.165.2 failed. CI could not download the blocked version. For a later repeat, update the version matrix in `.github/workflows/lab4-policy.yml` to the allowed/blocked versions from Lab 3 and push it on a test branch; trigger with `gh workflow run lab4-policy.yml --ref <branch>`.
 
 | Test | Standard | CG full |
 |---|---|---|
@@ -501,7 +507,7 @@ chainctl develop --parent "$CG_ORG"
 
 Link GitHub / Claude during setup; enable Checks and Workspaces for the lab repo. My remote Wolfi microVM (AMD64) started in 13.5 s.
 
-Inside Workspace, create a fresh short-lived Python pull token and export the two UV_INDEX_CHAINGUARD variables as in Lab 2. Then:
+Inside Workspace, set CG_ORG to your organisation, create a fresh short-lived Python pull token and export the two UV_INDEX_CHAINGUARD variables as in Lab 2. Then:
 
 ```bash
 cd /work/lab4/cg-full
@@ -537,10 +543,9 @@ mkdir -p .chainguard
 cp lab7/ci.yaml .chainguard/ci.yaml
 chainctl checks validate .
 chainctl checks explain
-chainctl checks run --parent "$CG_ORG"
 ```
 
-Use the new run ID printed by chainctl to inspect its status/logs. For automatic PR integration:
+For automatic PR integration:
 
 ```bash
 git add .chainguard/ci.yaml
@@ -549,7 +554,13 @@ git push -u origin HEAD
 gh pr create --base main --title "Test Chainguard Checks" --body "Python syntax and network egress tests"
 ```
 
-Inspect the new PR checks. My original [PR #1](https://github.com/UlfAndreasson/chainguard-labs/pull/1) – both manual + automatic runs passed.
+Manual run on the same branch:
+
+```bash
+chainctl checks run --parent "$CG_ORG"
+```
+
+Use the new run ID to inspect status/logs. Inspect the new PR checks. My original [PR #1](https://github.com/UlfAndreasson/chainguard-labs/pull/1) – both manual + automatic runs passed.
 
 ```text
 python-syntax    passed
