@@ -2,9 +2,22 @@
 
 Ulf Andreasson | 6–8 Dec 2026
 
-My objective was to look at Chainguard products, but also see how they work together and what value they bring to an enterprise customer. I stod up a small Python/Flask app for most of my testing, with Claude and ChatGPT helping me.
+My objective was to look at Chainguard products, but also see how they work together and what value they bring to an enterprise customer. I stood up a small Python/Flask app for most of my testing, with Claude and ChatGPT helping me.
 
 Started with containers and CVEs, then moved on to libraries, policies, CI/CD, signing, Kubernetes and finally Workspaces and Checks.
+
+## Setup
+
+Mac with Docker Desktop (including Scout), Homebrew, GitHub CLI and Claude Code. Clone the repo and keep the path for the following commands.
+
+```bash
+git clone https://github.com/UlfAndreasson/chainguard-labs.git
+cd chainguard-labs
+export LAB_ROOT="$PWD"
+export CG_ORG="andreasson.co.uk" # replace with your own CG organisation
+```
+
+All results and screenshots below are from my 6–8 Dec tests. Some local sources were reconstructed afterwards (see the individual lab READMEs). New builds may give different CVE counts, image sizes and library coverage as tags, packages and scanner data change. The cooldown test is time-limited.
 
 ## 1. Containers (M1)
 
@@ -44,15 +57,27 @@ docker exec nginx-cg /bin/sh -c 'id'
 
 CG shell test failed as expected – no /bin/sh. Same Nginx functionality, fewer packages (~66% reduction), ~88% less image content, non-root by default.
 
+Free the ports for Lab 2:
+
+```bash
+docker stop nginx-standard nginx-cg
+```
+
 ### B. Small Python / Flask application
 
 Next: A small simple app rather than just a ready-made Nginx image. Standard Python base vs Chainguard multi-stage build and both used PyPI, not CG Libraries. Same app, both /health endpoints worked.
 
 ```bash
+cd "$LAB_ROOT/lab1"
+
 docker build -f Dockerfile.standard -t se-lab:standard .
+docker run -d --rm --name se-lab-standard -p 127.0.0.1:8086:8080 se-lab:standard
+curl -fsS --retry 5 --retry-all-errors http://localhost:8086/health
 docker scout quickview se-lab:standard
 
 docker build -f Dockerfile.cg -t se-lab:cg .
+docker run -d --rm --name se-lab-cg -p 127.0.0.1:8087:8080 se-lab:cg
+curl -fsS --retry 5 --retry-all-errors http://localhost:8087/health
 docker scout quickview se-lab:cg
 ```
 
@@ -77,27 +102,42 @@ Customer: smaller attack surface, less image maintenance and CVE remediation. Ne
 ### Getting started
 
 ```bash
-brew install chainguard-dev/tap/chainctl
+brew install chainguard-dev/tap/chainctl uv
 chainctl auth login --social-login email
 chainctl auth configure-docker
-chainctl libraries entitlements list --parent=andreasson.co.uk
-
-brew install uv
+chainctl libraries entitlements list --parent="$CG_ORG"
 ```
 
 Starter: Python, Java, JS, Go and .NET. CG + upstream.
-Claude Code MCP – docs, OCI, API and skills.
+
+Claude Code MCP – docs, OCI, API and skills (local scope). Example for docs and authenticated API:
 
 ```bash
+cd "$LAB_ROOT/lab2/m1"
 claude mcp add --transport http --scope local cg-docs https://mcp.edu.chainguard.dev/mcp
+chainctl auth login --social-login email --audience=https://console-api.enforce.dev/mcp
+claude mcp add-json cg-api '{"type":"http","url":"https://console-api.enforce.dev/mcp","headersHelper":"echo \"{\\\"Authorization\\\": \\\"Bearer $(chainctl auth token --audience=https://console-api.enforce.dev/mcp)\\\"}\""}' --scope local
 claude mcp list
 ```
 
-Used chainctl tokens / headersHelper for the authenticated MCP servers. Claude made calls to all four. Libraries CVE API calls didn't work on my account (need to pay??). Didnt think about the Malware blame it on the beta ;-) ) 
+Same token/headersHelper setup for cg-oci (`https://cgr.dev/mcp`) and cgr-skills (`https://skills.cgr.dev/mcp`). In Claude, ask about the available CG Python images and your Libraries entitlements using MCP.
+
+![MCP calls](screenshots/m1-mcp-calls.png)
 
 ### Python dependencies
 
-Configured uv to use Chainguard Libraries instead of PyPI.
+Configured uv to use Chainguard Libraries instead of PyPI (already in `lab2/m1/pyproject.toml`).
+
+Authenticate once for Labs 2–4 (refresh when the token expires):
+
+```bash
+eval "$(chainctl auth pull-token create --parent="$CG_ORG" --repository=python --name="lab-$(date +%s)" --ttl=24h --output=env)"
+export UV_INDEX_CHAINGUARD_USERNAME="$CHAINGUARD_PYTHON_IDENTITY_ID"
+export UV_INDEX_CHAINGUARD_PASSWORD="$CHAINGUARD_PYTHON_TOKEN"
+export NETRC_CONTENTS="$(printf 'machine libraries.cgr.dev\nlogin %s\npassword %s\n' "$CHAINGUARD_PYTHON_IDENTITY_ID" "$CHAINGUARD_PYTHON_TOKEN")"
+```
+
+Keep these values in your shell, not in Git.
 
 ```toml
 [[tool.uv.index]]
@@ -108,12 +148,13 @@ authenticate = "always"
 ```
 
 ```bash
+cd "$LAB_ROOT/lab2/m1"
 uv lock --no-cache
 uv sync --locked --no-dev --no-cache
 chainctl libraries verify --detailed .venv/
 ```
 
-Authenticated using a short-lived pull token. First M1 test: 8/9 libraries verified as CG-built.
+First M1 test: 8/9 libraries verified as CG-built.
 
 - **CG-built:** Securely rebuilt from source.
 - **Upstream:** Original packages served through CG policy controls.
@@ -136,12 +177,12 @@ The difference between Standard and CG Libraries is the source of the applicatio
 
 ![Full CG dashboard](screenshots/m3-cg-full-dashboard.png)
 
-Start in the repo root. All four directories have the app, Dockerfile and pinned requirements.
+All four directories contain the app, Dockerfile and pinned requirements. Open each dashboard on its local port after starting it.
 
 **A – Standard Python + PyPI**
 
 ```bash
-cd lab2/standard
+cd "$LAB_ROOT/lab2/standard"
 docker build -f Dockerfile.standard -t lab2:standard .
 docker run -d --rm --name lab2-standard -p 127.0.0.1:8081:8080 lab2:standard
 docker scout quickview lab2:standard
@@ -150,7 +191,7 @@ docker scout quickview lab2:standard
 **B – CG Python + PyPI**
 
 ```bash
-cd lab2/cg-containers
+cd "$LAB_ROOT/lab2/cg-containers"
 docker build -f Dockerfile.cg -t lab2:cg-containers .
 docker run -d --rm --name lab2-cg-containers -p 127.0.0.1:8082:8080 lab2:cg-containers
 docker scout quickview lab2:cg-containers
@@ -158,19 +199,12 @@ docker scout quickview lab2:cg-containers
 
 CG builder: latest-dev, runtime: latest, copy venv, UID 65532.
 
-**CG Libraries authentication (C + D, once)**
-
-```bash
-eval "$(chainctl auth pull-token create --parent=andreasson.co.uk --repository=python --name=lab2-retest --ttl=24h --output=env)"
-export NETRC_CONTENTS="$(printf 'machine libraries.cgr.dev\nlogin %s\npassword %s\n' "$CHAINGUARD_PYTHON_IDENTITY_ID" "$CHAINGUARD_PYTHON_TOKEN")"
-```
-
-Use a fresh token name if needed. BuildKit passes netrc as a secret, not an image layer.
+C and D use the BuildKit netrc secret set above. Both already have CG-compatible hashes in requirements.txt; keep hash checking enabled.
 
 **C – Standard Python + CG Libraries**
 
 ```bash
-cd lab2/cg-libraries
+cd "$LAB_ROOT/lab2/cg-libraries"
 docker build --secret id=netrc,env=NETRC_CONTENTS -f Dockerfile.cg-libraries -t lab2:cg-libraries .
 docker run -d --rm --name lab2-cg-libraries -p 127.0.0.1:8083:8080 lab2:cg-libraries
 docker scout quickview lab2:cg-libraries
@@ -179,14 +213,12 @@ docker scout quickview lab2:cg-libraries
 **D – CG Python + CG Libraries**
 
 ```bash
-cd lab2/cg-full
+cd "$LAB_ROOT/lab2/cg-full"
 docker build --secret id=netrc,env=NETRC_CONTENTS -f Dockerfile.cg-full -t lab2:cg-full .
 docker run -d --rm --name lab2-cg-full -p 127.0.0.1:8084:8080 lab2:cg-full
 docker scout quickview lab2:cg-full
 unset NETRC_CONTENTS
 ```
-
-Originally hit a Blinker hash mismatch in D. Used `chainctl libraries update-hashes --parent=andreasson.co.uk --replace requirements.txt`, then copied the corrected requirements to C. Both now have the same corrected hashes in GitHub; no need to redo this for a normal rebuild. Hash checking stays on. Lockfile consistency not rechecked.
 
 **Verify all four images**
 
@@ -198,7 +230,7 @@ for variant in standard cg-containers cg-libraries cg-full; do
 done
 ```
 
-For detailed CVE output: `docker scout cves lab2:standard` (or any of the other tags). 
+For detailed CVE output: `docker scout cves lab2:standard` (or any of the other tags). Dashboards: http://localhost:8081/ to http://localhost:8084/. If rerunning, stop earlier containers with the same names first.
 
 Verified 7/9 via per-package SBOMs. MarkupSafe and python-dateutil not verified; dateutil 4.0.0 upstream. 
 
@@ -208,11 +240,12 @@ What I found interesting is that Containers and Libraries address different part
 
 ## 3. Library policy + AI agents
 
-Existing system policy: malware gate + 7-day upstream cooldown, ENFORCE.
+Existing system policy: malware gate + 7-day upstream cooldown, ENFORCE. Use the Python index credentials from Lab 2. FastAPI versions below are the original 8 Dec example. After the cooldown expires (13 Dec), select a new benign upstream release within the cooldown window and a known allowed version.
 
 ```bash
-chainctl libraries policy list --parent=andreasson.co.uk
-chainctl libraries policy binding list --parent=andreasson.co.uk
+cd "$LAB_ROOT/lab3"
+chainctl libraries policy list --parent="$CG_ORG"
+chainctl libraries policy binding list --parent="$CG_ORG"
 uv venv .venv-cooldown --python 3.15.2
 ```
 
@@ -220,7 +253,7 @@ Requested version (negative test):
 
 ```bash
 uv pip install --python .venv-cooldown/bin/python --default-index chainguard --no-cache --no-deps "fastapi==0.165.2"
-chainctl libraries packages blocked --parent=andreasson.co.uk --ecosystem=PYTHON --package=fastapi --mode=ENFORCE
+chainctl libraries packages blocked --parent="$CG_ORG" --ecosystem=PYTHON --package=fastapi --mode=ENFORCE
 ```
 
 0.165.2 blocked (cooldown until 13 Dec at time of test).
@@ -235,9 +268,9 @@ chainctl libraries cache list --ecosystem=PYTHON --package=fastapi
 
 0.165.0 installed, allowed upstream.
 
-Claude / custom policy:
-- Asked Claude to install 0.165.2 using CG only. Failed as expected, no PyPI fallback in this test.
-- Custom policy creation denied (missing permission). Didn't test malware detection.
+Claude Code: run `claude` in lab3 (includes CLAUDE.md). Ask it to install the blocked version in .venv-cooldown using uv and the configured CG index, no dependencies or fallback to PyPI. Expected: blocked, existing environment unchanged.
+
+Custom policies and malware detection not demonstrated.
 
 ![Cooldown and Claude](screenshots/lab3-cooldown-and-claude-policy.png)
 
@@ -246,6 +279,18 @@ MCP gives the agent context, but security is enforced at the package registry le
 ## 4. CI/CD – GitHub Actions
 
 Reused the same two dashboard images. GitHub runners = AMD64, my Mac = ARM64.
+
+From the repo root, with GitHub CLI authenticated, Actions enabled and a valid CG pull token (Lab 2):
+
+```bash
+cd "$LAB_ROOT"
+gh secret set CG_PYTHON_IDENTITY --body "$CHAINGUARD_PYTHON_IDENTITY_ID"
+gh secret set CG_PYTHON_TOKEN --body "$CHAINGUARD_PYTHON_TOKEN"
+gh secret set DOCKERHUB_USER
+gh secret set DOCKERHUB_TOKEN
+```
+
+Enter your Docker Hub username and read-only access token when prompted. Select the newly triggered run when using `gh run watch`. Refresh the CG secrets when the pull token expires.
 
 A – Build + runtime
 
@@ -270,8 +315,12 @@ C – Library verification
 ```bash
 gh workflow run lab4-libraries.yml
 gh run watch
-gh run download 48158433554 -D ~/chainguard-lab/lab4-verification
-cd ~/chainguard-lab/lab4-verification
+gh run list --workflow lab4-libraries.yml --limit 3
+# Set RUN_ID to the new completed run ID from the list.
+read "RUN_ID?Run ID: "
+VERIFY_DIR="$(mktemp -d)"
+gh run download "$RUN_ID" -D "$VERIFY_DIR"
+cd "$VERIFY_DIR"
 chainctl libraries verify "docker-archive:$PWD/lab4-standard/standard.tar"
 chainctl libraries verify "docker-archive:$PWD/lab4-cg-full/cg-full.tar"
 ```
@@ -283,10 +332,10 @@ D – Dependency gate
 ```bash
 gh workflow run lab4-policy.yml
 gh run watch
-chainctl libraries packages blocked --parent=andreasson.co.uk --ecosystem=PYTHON --package=fastapi --mode=ENFORCE
+chainctl libraries packages blocked --parent="$CG_ORG" --ecosystem=PYTHON --package=fastapi --mode=ENFORCE
 ```
 
-FastAPI 0.165.0 passed, 0.165.2 failed. CI could not download the blocked version.
+FastAPI 0.165.0 passed, 0.165.2 failed. CI could not download the blocked version. For a later repeat, update the version matrix in `.github/workflows/lab4-policy.yml` to the currently allowed/blocked versions from Lab 3 before triggering it.
 
 | Test | Standard | CG full |
 |---|---|---|
@@ -303,6 +352,11 @@ Both versions built and ran successfully, but only the CG version passed the vul
 ## 5. Signing, SBOM, SLSA
 
 Cosign + crane. Digest, not just a tag. Verified the expected Chainguard release identity.
+
+```bash
+brew install cosign crane jq
+cd "$LAB_ROOT/lab5"
+```
 
 ```bash
 CG_REPO="cgr.dev/chainguard/python"
@@ -342,22 +396,19 @@ No signatures found.
 
 ![Signature verification](screenshots/lab5a-signature-verification.png)
 
-Signed my own dashboard too, using Cosign keys and a local OCI registry. Verified signed app with public key; unsigned app failed verification.
+Signed my own dashboard too, using Cosign keys and a local OCI registry. The script starts the registry, pushes the two Lab 2 images, signs CG full, and verifies both.
 
 ```bash
-cosign generate-key-pair
-
-cosign sign --key cosign.key --allow-http-registry --use-signing-config=false --tlog-upload=false "$APP_IMAGE"
-cosign verify --key cosign.pub --allow-http-registry --insecure-ignore-tlog=true "$APP_IMAGE"
-
-cosign verify --key cosign.pub --allow-http-registry --insecure-ignore-tlog=true "$STD_IMAGE"
+cd "$LAB_ROOT/lab5"
+bash sign-local.sh
 ```
 
-Local test only (HTTP, no Rekor). Base image signatures don't automatically transfer to the app we build.
+Enter a password for the lab key. Signed app verifies, unsigned app fails (expected final non-zero exit). Local test only (HTTP, no Rekor). Base image signatures don't automatically transfer to the app we build.
 
 CI signature gate:
 
 ```bash
+cd "$LAB_ROOT"
 gh workflow run lab5-signature.yml
 gh run watch
 ```
@@ -369,7 +420,10 @@ gh run watch
 Kind on my Mac. Both apps running, 1/1 Ready, zero restarts.
 
 ```bash
+brew install kind kubectl helm
+cd "$LAB_ROOT"
 kind create cluster --name chainguard-lab
+kubectl config use-context kind-chainguard-lab
 kubectl --context kind-chainguard-lab wait --for=condition=Ready nodes --all --timeout=180s
 kind load docker-image lab2:standard lab2:cg-full --name chainguard-lab
 
@@ -395,11 +449,11 @@ Kyverno v1.20 – new ImageValidatingPolicy (namespaced), Deny mode.
 
 ```bash
 helm repo add kyverno https://kyverno.github.io/kyverno/
-helm install kyverno kyverno/kyverno -n kyverno --create-namespace --wait
+helm install kyverno kyverno/kyverno --version 3.10.0 --kube-context kind-chainguard-lab -n kyverno --create-namespace --wait --timeout 5m
 kubectl -n kyverno get deployments,pods
 
 kubectl apply -f lab6/signature-policy.yaml
-kubectl -n lab6-policy get namespacedimagevalidatingpolicies
+kubectl -n lab6-policy wait --for=condition=Ready namespacedimagevalidatingpolicy/verify-chainguard-signature --timeout=120s
 ```
 
 CG Python (server-side dry run):
@@ -438,15 +492,16 @@ Together with the CI gates, signature, SBOM and provenance verification in Labs 
 Starter: 500 vCPU-hours/month each. One concurrent Workspace.
 
 ```bash
-chainctl develop init --parent andreasson.co.uk
-chainctl develop doctor --parent andreasson.co.uk
+cd "$LAB_ROOT"
+chainctl develop init --parent "$CG_ORG"
+chainctl develop doctor --parent "$CG_ORG"
 
-chainctl develop --parent andreasson.co.uk
+chainctl develop --parent "$CG_ORG"
 ```
 
-Remote Wolfi microVM, AMD64, started in 13.5 s. GitHub and Claude connected.
+Link GitHub / Claude during setup; enable Checks and Workspaces for the lab repo. My remote Wolfi microVM (AMD64) started in 13.5 s.
 
-Inside Workspace (CG index credentials configured separately):
+Inside Workspace, create a fresh short-lived Python pull token and export the two UV_INDEX_CHAINGUARD variables as in Lab 2. Then:
 
 ```bash
 cd /work/lab4/cg-full
@@ -469,36 +524,32 @@ HTTP 200.
 
 ![Workspace health check](screenshots/lab7c-workspace-health.png)
 
-Checks – tried manual and automatic GitHub PR runs.
+Checks – manual run + automatic GitHub PR. Use the saved [ci.yaml](lab7/ci.yaml): Python compile, default-deny network test, and explicitly allowed PyPI egress.
 
-```yaml
-version: 1
-environment:
-  packages: [python-3.15, curl]
-checks:
-  python-syntax:
-    cmd: python3 -m compileall -q lab4
-  network-denied:
-    cmd: [sh, -c, "if curl -fsSI --max-time 10 https://pypi.org/simple/; then exit 1; else echo 'Network request failed as expected'; fi"]
-  network-allowed:
-    cmd: curl -fsSI --max-time 15 https://pypi.org/simple/
-    network:
-      egress: [pypi.org]
-```
+Back on the Mac (outside Workspace), start from a clean main branch:
 
 ```bash
+cd "$LAB_ROOT"
+git switch main
+git pull --ff-only
+git switch -c "checks-retest-$(date +%s)"
+mkdir -p .chainguard
+cp lab7/ci.yaml .chainguard/ci.yaml
 chainctl checks validate .
 chainctl checks explain
-
-chainctl checks run --parent andreasson.co.uk
-chainctl checks status 0a42be27-e34f-4b29-879a-a7a04fc3d209 --watch
-
-chainctl checks status 'UlfAndreasson/chainguard-labs#1' --parent andreasson.co.uk
-chainctl checks status 26bf16bf-f652-4942-89b5-eeabafda4d70 --watch
-chainctl checks logs 26bf16bf-f652-4942-89b5-eeabafda4d70 --parent andreasson.co.uk
+chainctl checks run --parent "$CG_ORG"
 ```
 
-[PR #1](https://github.com/UlfAndreasson/chainguard-labs/pull/1) – both manual + automatic runs passed.
+Use the new run ID printed by chainctl to inspect its status/logs. For automatic PR integration:
+
+```bash
+git add .chainguard/ci.yaml
+git commit -m "Test Chainguard Checks"
+git push -u origin HEAD
+gh pr create --base main --title "Test Chainguard Checks" --body "Python syntax and network egress tests"
+```
+
+Inspect the new PR checks. My original [PR #1](https://github.com/UlfAndreasson/chainguard-labs/pull/1) – both manual + automatic runs passed.
 
 ```text
 python-syntax    passed
@@ -506,7 +557,7 @@ network-allowed  HTTP/2 200
 network-denied   curl: (6) Could not resolve host: pypi.org
 ```
 
-Initially no PR runs (permission / missing config diagnostics), then queued and eventually passed. No merge needed. Same destination, with and without egress allowlist; DNS failure observed, separate network policy decision logs not checked.
+Same destination, with and without egress allowlist. DNS failure observed; separate network policy decision logs not checked.
 
 With Workspaces I could develop and run the same app remotely. With Checks I tested both manual execution and automatic PR integration, with and without explicit network access. Particularly interesting given the security challenges around AI coding agents and traditional CI environments.
 
