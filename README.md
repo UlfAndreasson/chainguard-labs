@@ -147,8 +147,6 @@ Std and CG libs both had 52 CVEs. Same standard Python/OS base type; only the so
 
 ![Full CG dashboard](screenshots/m3-cg-full-dashboard.png)
 
-Dockerfiles: [standard](lab4/standard/Dockerfile.standard) | [CG full](lab4/cg-full/Dockerfile.cg-full)
-
 A – Standard Python + PyPI (in lab2/standard)
 
 ```bash
