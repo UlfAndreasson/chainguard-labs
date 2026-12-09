@@ -28,11 +28,11 @@ Both HTTP 200, both Nginx 1.31.10. Different internal ports (80 vs 8080).
 
 ```bash
 docker scout cves nginx:latest
-docker scout cves chainguard/nginx:latest
-
 docker inspect --format '{{.Config.User}}' nginx-standard
-docker inspect --format '{{.Config.User}}' nginx-cg
 docker exec nginx-standard /bin/sh -c 'id'
+
+docker scout cves chainguard/nginx:latest
+docker inspect --format '{{.Config.User}}' nginx-cg
 docker exec nginx-cg /bin/sh -c 'id'
 ```
 
@@ -56,8 +56,9 @@ Next: my own app rather than just a ready-made Nginx image.
 
 ```bash
 docker build -f Dockerfile.standard -t se-lab:standard .
-docker build -f Dockerfile.cg -t se-lab:cg .
 docker scout quickview se-lab:standard
+
+docker build -f Dockerfile.cg -t se-lab:cg .
 docker scout quickview se-lab:cg
 ```
 
@@ -87,10 +88,11 @@ Customer: smaller attack surface, less image maintenance and CVE remediation. Ne
 
 ```bash
 brew install chainguard-dev/tap/chainctl
-brew install uv
 chainctl auth login --social-login email
 chainctl auth configure-docker
 chainctl libraries entitlements list --parent=andreasson.co.uk
+
+brew install uv
 ```
 
 Starter: Python, Java, JS, Go and .NET. CG + upstream.
@@ -123,6 +125,7 @@ authenticate = "always"
 ```bash
 uv lock --no-cache
 uv sync --locked --no-dev --no-cache
+
 uv tree --locked --no-dev
 uv pip check
 chainctl libraries verify --detailed .venv/
@@ -149,19 +152,66 @@ Flask dashboard + date validation API. Python 3.15.2, Flask 3.1.3, dateutil 4.0.
 
 Dockerfiles: [standard](lab4/standard/Dockerfile.standard) | [CG full](lab4/cg-full/Dockerfile.cg-full)
 
-- CG builder: latest-dev, runtime: latest, copy venv, UID 65532.
-- CG library downloads via BuildKit secret (netrc).
-- Hit a Blinker hash mismatch – CG rebuild != PyPI wheel hash.
+A – Standard Python + PyPI (in lab2/standard)
+
+```bash
+docker build -f Dockerfile.standard -t lab2:standard .
+docker run -d --rm --name lab2-standard -p 127.0.0.1:8081:8080 lab2:standard
+docker scout quickview lab2:standard
+docker scout cves lab2:standard
+```
+
+B – CG Python + PyPI (in lab2/cg-containers)
+
+```bash
+docker build --pull -f Dockerfile.cg -t lab2:cg-containers .
+docker run -d --rm --name lab2-cg-containers -p 127.0.0.1:8082:8080 lab2:cg-containers
+docker scout quickview lab2:cg-containers
+docker scout cves lab2:cg-containers
+```
+
+CG builder: latest-dev, runtime: latest, copy venv, UID 65532.
+
+C – Standard Python + CG Libraries (in lab2/cg-libraries)
+
+```bash
+uv lock --no-cache
+uv sync --locked --no-dev --no-cache
+chainctl libraries verify --detailed .venv/
+```
+
+D – CG Python + CG Libraries (in lab2/cg-full)
+
+CG library downloads via BuildKit secret (netrc). Hit a Blinker hash mismatch – CG rebuild != PyPI wheel hash.
 
 ```bash
 uv export --locked --no-emit-project --no-dev -o requirements.txt
 chainctl libraries update-hashes --parent=andreasson.co.uk --replace requirements.txt
+
 docker build --secret id=netrc,env=NETRC_CONTENTS -f Dockerfile.cg-full -t lab2:cg-full .
-docker save lab2:cg-full -o cg-full.tar
-chainctl libraries verify "docker-archive:$PWD/cg-full.tar"
+docker run -d --rm --name lab2-cg-full -p 127.0.0.1:8084:8080 lab2:cg-full
+docker scout quickview lab2:cg-full
 ```
 
 Hash checking kept on. Need to recheck uv.lock vs updated requirements.
+
+C – container build completed after copying the corrected requirements from D (in lab2/cg-libraries).
+
+```bash
+cp ../cg-full/requirements.txt .
+docker build --secret id=netrc,env=NETRC_CONTENTS -f Dockerfile.cg-libraries -t lab2:cg-libraries .
+docker run -d --rm --name lab2-cg-libraries -p 127.0.0.1:8083:8080 lab2:cg-libraries
+docker scout quickview lab2:cg-libraries
+```
+
+Final image verification (in a separate verification directory).
+
+```bash
+for variant in standard cg-containers cg-libraries cg-full; do
+  docker save "lab2:$variant" -o "$variant.tar"
+  chainctl libraries verify "docker-archive:$PWD/$variant.tar"
+done
+```
 
 Verified 7/9 via per-package SBOMs. MarkupSafe and python-dateutil not verified; dateutil 4.0.0 upstream. The CG index doesn't mean every package is CG-built.
 
@@ -208,12 +258,29 @@ Existing system policy: malware gate + 7-day upstream cooldown, ENFORCE.
 ```bash
 chainctl libraries policy list --parent=andreasson.co.uk
 chainctl libraries policy binding list --parent=andreasson.co.uk
+uv venv .venv-cooldown --python 3.15.2
+```
+
+Requested version (negative test):
+
+```bash
 uv pip install --python .venv-cooldown/bin/python --default-index chainguard --no-cache --no-deps "fastapi==0.165.2"
 chainctl libraries packages blocked --parent=andreasson.co.uk --ecosystem=PYTHON --package=fastapi --mode=ENFORCE
 ```
 
-- FastAPI 0.165.2 blocked (cooldown until 13 Dec at time of test).
-- Unpinned install -> 0.165.0, allowed upstream.
+0.165.2 blocked (cooldown until 13 Dec at time of test).
+
+Unpinned version (positive test):
+
+```bash
+uv pip install --python .venv-cooldown/bin/python --default-index chainguard --no-cache --no-deps fastapi
+uv pip list --python .venv-cooldown/bin/python
+chainctl libraries cache list --ecosystem=PYTHON --package=fastapi
+```
+
+0.165.0 installed, allowed upstream.
+
+Claude / custom policy:
 - Asked Claude to install 0.165.2 using CG only. Failed as expected, no PyPI fallback in this test.
 - Custom policy creation denied (missing permission). Didn't test malware detection.
 
@@ -225,27 +292,52 @@ MCP gives the agent context; the registry policy is the actual enforcement point
 
 Reused the same two dashboard images. GitHub runners = AMD64, my Mac = ARM64.
 
+A – Build + runtime
+
 ```bash
 gh workflow run lab4-ci.yml
-gh workflow run lab4-security.yml
-gh workflow run lab4-libraries.yml
-gh workflow run lab4-policy.yml
 gh run watch
 ```
+
+Both builds and health checks passed.
+
+B – CVE gate (HIGH / CRITICAL)
+
+```bash
+gh workflow run lab4-security.yml
+gh run watch
+```
+
+Standard failed (9 HIGH), CG full passed (0).
+
+C – Library verification
+
+```bash
+gh workflow run lab4-libraries.yml
+gh run watch
+gh run download 48158433554 -D ~/chainguard-lab/lab4-verification
+cd ~/chainguard-lab/lab4-verification
+chainctl libraries verify "docker-archive:$PWD/lab4-standard/standard.tar"
+chainctl libraries verify "docker-archive:$PWD/lab4-cg-full/cg-full.tar"
+```
+
+Verified locally after downloading CI artifacts: 0/9 vs 7/9.
+
+D – Dependency gate
+
+```bash
+gh workflow run lab4-policy.yml
+gh run watch
+chainctl libraries packages blocked --parent=andreasson.co.uk --ecosystem=PYTHON --package=fastapi --mode=ENFORCE
+```
+
+FastAPI 0.165.0 passed, 0.165.2 failed. CI could not download the blocked version.
 
 | Test | Standard | CG full |
 |---|---|---|
 | Build / health check | Pass | Pass |
 | HIGH / CRITICAL CVE gate | Fail (9 HIGH) | Pass (0) |
 | App libraries verified | 0/9 | 7/9 |
-
-Image archive verification done locally after download from CI.
-
-```bash
-gh run download 48158433554 -D ~/chainguard-lab/lab4-verification
-```
-
-FastAPI dependency gate: 0.165.0 passed, 0.165.2 failed. CI could not download the blocked version.
 
 ![CVE gate](screenshots/lab4b-security-gate.png)
 
@@ -264,16 +356,34 @@ ISSUER=https://token.actions.githubusercontent.com
 SIGNER=https://github.com/chainguard-images/images/.github/workflows/release.yaml@refs/heads/main
 
 cosign verify --certificate-oidc-issuer="$ISSUER" --certificate-identity="$SIGNER" "$CG_IMAGE"
+```
+
+Signature – who signed it? Verified.
+
+Signed SBOM – what's in it?
+
+```bash
 CG_ARM_IMAGE="${CG_REPO}@$(crane digest --platform=linux/arm64 "$CG_IMAGE")"
 cosign verify-attestation --type https://spdx.dev/Document --certificate-oidc-issuer="$ISSUER" --certificate-identity="$SIGNER" "$CG_ARM_IMAGE"
+```
+
+Signed SPDX, 148 entries.
+
+SLSA provenance – how was it built?
+
+```bash
 cosign verify-attestation --type https://slsa.dev/provenance/v1 --certificate-oidc-issuer="$ISSUER" --certificate-identity="$SIGNER" "$CG_ARM_IMAGE"
 ```
 
-- Signature – who signed it?
-- SBOM – what's in it? Signed SPDX, 148 entries.
-- SLSA provenance – how was it built? apko v1.5.3, 30 package versions.
-- SBOM and provenance: same ARM64 subject digest.
-- Standard Python with same verification command: no signatures found.
+apko v1.5.3, 30 package versions. SBOM and provenance: same ARM64 subject digest.
+
+Negative test:
+
+```bash
+cosign verify --certificate-oidc-issuer="$ISSUER" --certificate-identity="$SIGNER" docker.io/library/python:3.15.2-slim
+```
+
+No signatures found.
 
 ![Signature verification](screenshots/lab5a-signature-verification.png)
 
@@ -281,11 +391,21 @@ Signed my own dashboard too, using Cosign keys and a local OCI registry. Verifie
 
 ```bash
 cosign generate-key-pair
+
 cosign sign --key cosign.key --allow-http-registry --use-signing-config=false --tlog-upload=false "$APP_IMAGE"
 cosign verify --key cosign.pub --allow-http-registry --insecure-ignore-tlog=true "$APP_IMAGE"
+
+cosign verify --key cosign.pub --allow-http-registry --insecure-ignore-tlog=true "$STD_IMAGE"
 ```
 
 Local test only (HTTP, no Rekor). Base image signatures don't automatically transfer to the app we build.
+
+CI signature gate:
+
+```bash
+gh workflow run lab5-signature.yml
+gh run watch
+```
 
 [CI signature gate](screenshots/lab5e-signature-gate.png) – CG base passed, standard failed. Next pipeline step skipped.
 
@@ -295,9 +415,22 @@ Kind on my Mac. Both apps running, 1/1 Ready, zero restarts.
 
 ```bash
 kind create cluster --name chainguard-lab
+kubectl --context kind-chainguard-lab wait --for=condition=Ready nodes --all --timeout=180s
 kind load docker-image lab2:standard lab2:cg-full --name chainguard-lab
+
 kubectl --context kind-chainguard-lab apply -f lab6/deployments.yaml
+kubectl -n lab6 rollout status deployment/dashboard-standard
+kubectl -n lab6 rollout status deployment/dashboard-cg-full
 kubectl -n lab6 get pods
+```
+
+Separate terminal tabs:
+
+```bash
+kubectl -n lab6 port-forward svc/dashboard-standard 8091:8080
+```
+
+```bash
 kubectl -n lab6 port-forward svc/dashboard-cg-full 8092:8080
 ```
 
@@ -308,11 +441,31 @@ Kyverno v1.20 – new ImageValidatingPolicy (namespaced), Deny mode.
 ```bash
 helm repo add kyverno https://kyverno.github.io/kyverno/
 helm install kyverno kyverno/kyverno -n kyverno --create-namespace --wait
+kubectl -n kyverno get deployments,pods
+
 kubectl apply -f lab6/signature-policy.yaml
 kubectl -n lab6-policy get namespacedimagevalidatingpolicies
 ```
 
-Server-side dry run with CG Python digest -> allowed. Standard Python -> denied.
+CG Python (server-side dry run):
+
+```bash
+kubectl -n lab6-policy run signed-python \
+  --image=cgr.dev/chainguard/python@sha256:132d5a4bcae283946e429b5f727acd8e13188c56d8cc0dc86a9c4e4c7be50797 \
+  --restart=Never --dry-run=server
+```
+
+Allowed.
+
+Standard Python:
+
+```bash
+kubectl -n lab6-policy run unsigned-python \
+  --image=docker.io/library/python:3.15.2-slim \
+  --restart=Never --dry-run=server
+```
+
+Denied.
 
 ```text
 Image must have a trusted Chainguard release signature.
@@ -330,10 +483,32 @@ Starter: 500 vCPU-hours/month each. One concurrent Workspace.
 ```bash
 chainctl develop init --parent andreasson.co.uk
 chainctl develop doctor --parent andreasson.co.uk
+
 chainctl develop --parent andreasson.co.uk
 ```
 
-Remote Wolfi microVM, AMD64, started in 13.5 s. GitHub and Claude connected. Installed the app dependencies again, 7/9 verified; ran Flask, /health HTTP 200.
+Remote Wolfi microVM, AMD64, started in 13.5 s. GitHub and Claude connected.
+
+Inside Workspace (CG index credentials configured separately):
+
+```bash
+cd /work/lab4/cg-full
+uv venv .venv --python 3.15 --no-python-downloads
+uv pip install --python .venv/bin/python --default-index chainguard --require-hashes --no-cache -r requirements.txt
+chainctl libraries verify --detailed .venv/
+```
+
+7/9 verified.
+
+```bash
+APP_HOST=127.0.0.1 .venv/bin/python app.py &
+APP_PID=$!
+sleep 2
+curl -fsS http://127.0.0.1:8080/health
+kill "$APP_PID"
+```
+
+HTTP 200.
 
 ![Workspace health check](screenshots/lab7c-workspace-health.png)
 
@@ -357,8 +532,12 @@ checks:
 ```bash
 chainctl checks validate .
 chainctl checks explain
+
 chainctl checks run --parent andreasson.co.uk
-chainctl checks status 26bf16bf-f652-4942-89b5-eeabafda4d70
+chainctl checks status 0a42be27-e34f-4b29-879a-a7a04fc3d209 --watch
+
+chainctl checks status 'UlfAndreasson/chainguard-labs#1' --parent andreasson.co.uk
+chainctl checks status 26bf16bf-f652-4942-89b5-eeabafda4d70 --watch
 chainctl checks logs 26bf16bf-f652-4942-89b5-eeabafda4d70 --parent andreasson.co.uk
 ```
 
