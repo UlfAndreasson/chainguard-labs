@@ -16,12 +16,11 @@ Wanted to see the difference without changing the application. Pulled both image
 
 ```bash
 docker pull nginx:latest
-docker pull chainguard/nginx:latest
-
 docker run -d --rm --name nginx-standard -p 8081:80 nginx:latest
-docker run -d --rm --name nginx-cg -p 8082:8080 chainguard/nginx:latest
-
 curl -I http://localhost:8081
+
+docker pull chainguard/nginx:latest
+docker run -d --rm --name nginx-cg -p 8082:8080 chainguard/nginx:latest
 curl -I http://localhost:8082
 ```
 
