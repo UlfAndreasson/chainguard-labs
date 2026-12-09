@@ -1,0 +1,15 @@
+version: 1
+environment:
+  packages: [python-3.15, curl]
+
+checks:
+  python-syntax:
+    cmd: python3 -m compileall -q lab4
+
+  network-denied:
+    cmd: [sh, -c, "if curl -fsSI --max-time 10 https://pypi.org/simple/; then exit 1; else echo 'Network request failed as expected'; fi"]
+
+  network-allowed:
+    cmd: curl -fsSI --max-time 15 https://pypi.org/simple/
+    network:
+      egress: [pypi.org]

@@ -1,0 +1,15 @@
+[project]
+name = "lab3-policy"
+version = "0.1.0"
+requires-python = ">=3.15.2"
+dependencies = [
+  "blinker==1.9.0",
+  "markupsafe==3.0.4",
+  "python-dateutil==4.0.0",
+]
+
+[[tool.uv.index]]
+name = "chainguard"
+url = "https://libraries.cgr.dev/python/simple/"
+default = true
+authenticate = "always"

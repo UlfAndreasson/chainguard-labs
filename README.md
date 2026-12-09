@@ -8,6 +8,10 @@ I wanted to understand the different Chainguard products, how they fit together 
 
 Started with containers and CVEs, then moved on to libraries, policies, CI/CD, signing, Kubernetes and finally Workspaces and Checks.
 
+Source files: [Lab 1](lab1/) | [Lab 2](lab2/) | [Lab 3](lab3/) | [Lab 4](lab4/) | [Lab 5](lab5/) | [Lab 6](lab6/) | [Lab 7](lab7/).
+
+Lab 1 and some local files reconstructed on 9 Dec; see each folder for scope. Historical scan results below are from the original runs.
+
 ## 1. Containers (M1)
 
 ### A. Nginx – standard vs Chainguard
@@ -48,7 +52,7 @@ CG shell test failed as expected – no /bin/sh. Same Nginx functionality, fewer
 
 ### B. Small Python / Flask application
 
-Next: my own app rather than just a ready-made Nginx image.
+Next: my own app rather than just a ready-made Nginx image. Build from the [lab1 directory](lab1/); Flask files reconstructed.
 
 - Standard Python base vs Chainguard multi-stage build.
 - Both used PyPI, not CG Libraries.

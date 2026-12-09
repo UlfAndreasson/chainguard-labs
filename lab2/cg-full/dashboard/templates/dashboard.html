@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Software Supply Chain Dashboard</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+{% macro dep_node(node, depth) -%}
+  <li class="dep depth-{{ [depth, 3]|min }}{% if not node.installed %} missing{% endif %}">
+    {% if node.children and not node.cycle %}
+    <details {% if depth == 0 %}open{% endif %}>
+      <summary>
+        <span class="dep-name">{{ node.name }}</span>
+        <span class="dep-ver">{{ node.version or 'not installed' }}</span>
+        <span class="dep-count">{{ node.children|length }} dep{{ 's' if node.children|length != 1 }}</span>
+      </summary>
+      <ul>{% for child in node.children %}{{ dep_node(child, depth + 1) }}{% endfor %}</ul>
+    </details>
+    {% else %}
+    <div class="leaf">
+      <span class="dep-name">{{ node.name }}</span>
+      <span class="dep-ver">{{ node.version or 'not installed' }}</span>
+      {% if node.cycle %}<span class="dep-count">cycle</span>{% endif %}
+    </div>
+    {% endif %}
+  </li>
+{%- endmacro %}
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo" aria-hidden="true">◆</span>
+    <div>
+      <h1>Software Supply Chain Dashboard</h1>
+      <p class="muted">Runtime, packages and dependency provenance · v{{ version }}</p>
+    </div>
+  </div>
+  <span class="pill ok" id="health">checking…</span>
+</header>
+
+<main>
+  <section class="stats">
+    <div class="stat"><span class="label">Python</span><span class="value">{{ runtime.python_version }}</span><span class="sub">{{ runtime.python_implementation }}</span></div>
+    <div class="stat"><span class="label">Operating system</span><span class="value">{{ runtime.os }}</span><span class="sub">{{ runtime.os_release }}</span></div>
+    <div class="stat"><span class="label">Architecture</span><span class="value">{{ runtime.architecture }}</span><span class="sub">{{ runtime.platform }}</span></div>
+    <div class="stat"><span class="label">Installed packages</span><span class="value">{{ packages|length }}</span><span class="sub">{{ graph.direct|length }} direct · {{ graph.transitive|length }} transitive</span></div>
+  </section>
+
+  <section class="card registry">
+    <h2>Package registry</h2>
+    <div class="registry-row">
+      <code>{{ registry.url }}</code>
+      <span class="muted">source: {{ registry.source }}</span>
+    </div>
+  </section>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Dependency graph</h2>
+      <div class="legend">
+        <span><i class="dot d0"></i>direct</span>
+        <span><i class="dot d1"></i>transitive</span>
+        <span><i class="dot d2"></i>deeper</span>
+      </div>
+      <ul class="tree">
+        {% for node in graph.tree %}{{ dep_node(node, 0) }}{% endfor %}
+      </ul>
+      <div class="chips">
+        <h3>Transitive ({{ graph.transitive|length }})</h3>
+        {% for name in graph.transitive %}<span class="chip">{{ name }}</span>{% endfor %}
+        {% if graph.dev %}
+        <h3>Dev tooling ({{ graph.dev|length }})</h3>
+        {% for name in graph.dev %}<span class="chip dev">{{ name }}</span>{% endfor %}
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Date validation API</h2>
+      <p class="muted">POST <code>/api/validate-date</code> with <code>{"date": "...", "format": "%Y-%m-%d"}</code>. Format is optional; without it, python-dateutil parses flexibly.</p>
+      <form id="date-form" class="form">
+        <input id="date-input" name="date" placeholder="e.g. 2024-02-29 or 'March 5, 2025'" autocomplete="off">
+        <input id="format-input" name="format" placeholder="optional format, e.g. %Y-%m-%d" autocomplete="off">
+        <button type="submit">Validate</button>
+      </form>
+      <pre id="date-result" class="result" hidden></pre>
+    </section>
+  </div>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Installed libraries</h2>
+      <input id="filter" class="filter" placeholder="Filter packages…" autocomplete="off">
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Package</th><th>Version</th><th>Type</th><th>License</th><th>Summary</th></tr></thead>
+        <tbody id="pkg-body">
+        {% for p in packages %}
+          {% set kind = 'direct' if p.key in graph.direct else ('transitive' if p.key in graph.transitive else ('dev' if p.key in graph.dev else 'other')) %}
+          <tr data-name="{{ p.key }}">
+            <td class="mono">{{ p.name }}</td>
+            <td class="mono">{{ p.version }}</td>
+            <td><span class="tag {{ kind }}">{{ kind }}</span></td>
+            <td class="muted">{{ p.license|truncate(30, True) }}</td>
+            <td class="muted">{{ p.summary }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script>
+  fetch('/health').then(r => r.json()).then(d => {
+    const el = document.getElementById('health');
+    el.textContent = d.status === 'ok' ? 'healthy' : d.status;
+  }).catch(() => {
+    const el = document.getElementById('health');
+    el.textContent = 'unhealthy'; el.className = 'pill bad';
+  });
+
+  document.getElementById('filter').addEventListener('input', e => {
+    const q = e.target.value.toLowerCase();
+    document.querySelectorAll('#pkg-body tr').forEach(tr => {
+      tr.hidden = !tr.textContent.toLowerCase().includes(q);
+    });
+  });
+
+  document.getElementById('date-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const body = { date: document.getElementById('date-input').value };
+    const fmt = document.getElementById('format-input').value.trim();
+    if (fmt) body.format = fmt;
+    const out = document.getElementById('date-result');
+    const res = await fetch('/api/validate-date', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+    });
+    const data = await res.json();
+    out.textContent = JSON.stringify(data, null, 2);
+    out.className = 'result ' + (data.valid ? 'valid' : 'invalid');
+    out.hidden = false;
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+FROM cgr.dev/chainguard/python:latest-dev AS builder
+USER root
+WORKDIR /app
+COPY requirements.txt .
+RUN python -m venv --without-pip /venv
+RUN pip --python /venv/bin/python install --no-cache-dir --index-url https://pypi.org/simple -r requirements.txt
+
+FROM cgr.dev/chainguard/python:latest
+WORKDIR /app
+COPY --from=builder /venv /venv
+COPY app.py .
+ENV PATH="/venv/bin:$PATH"
+USER 65532:65532
+EXPOSE 8080
+ENTRYPOINT ["/venv/bin/python", "/app/app.py"]

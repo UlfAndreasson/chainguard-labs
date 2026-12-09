@@ -1,0 +1,18 @@
+# Local lab data, credentials and generated artifacts
+.venv*/
+**/.venv*/
+__pycache__/
+*.pyc
+.env
+.env.*
+.netrc
+*.key
+*.key.old
+*.pem
+*.tar
+*.tar.gz
+cg-signature.json
+cg-sbom.json
+cg-provenance.json
+lab5/output/
+lab5/keys/
