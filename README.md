@@ -2,7 +2,7 @@
 
 Ulf Andreasson | 6–8 Dec 2026
 
-I wanted to understand the different Chainguard products, how they fit together and what this could mean for a customer. I used a small Python/Flask application for most of the tests, with Claude and ChatGPT helping me with the code and troubleshooting.
+My objective wasn't just to understand the individual Chainguard products, but how they work together across the software development lifecycle and what value they bring to an enterprise customer. I built a small Python/Flask application as the foundation for most of my testing, with Claude and ChatGPT helping me with the code and troubleshooting.
 
 Started with containers and CVEs, then moved on to libraries, policies, CI/CD, signing, Kubernetes and finally Workspaces and Checks.
 
@@ -215,7 +215,7 @@ Verified 7/9 via per-package SBOMs. MarkupSafe and python-dateutil not verified;
 
 ![Library verification](screenshots/m3-final-verification-cd.png)
 
-My main takeaway – Containers and Libraries solve different problems. A CG base helped with CVEs; Libraries gave control over dependency sources. Same app and versions, no application rewrite. Exact A/C and B/D base digest parity not confirmed.
+What I found interesting is that Containers and Libraries address different parts of the software supply chain. Containers reduced the number of packages and detected vulnerabilities, while Libraries gave me greater visibility into where my dependencies came from. For a customer: less vulnerability remediation, less operational overhead and greater confidence in the software being deployed. Same app and versions, no application rewrite. Exact A/C and B/D base digest parity not confirmed.
 
 ## 3. Library policy + AI agents
 
@@ -252,7 +252,7 @@ Claude / custom policy:
 
 ![Cooldown and Claude](screenshots/lab3-cooldown-and-claude-policy.png)
 
-MCP gives the agent context; the registry policy is the actual enforcement point. Agent instructions alone are not a security boundary.
+MCP gives the agent context, but security is enforced at the package registry level. We don't have to rely entirely on developers or AI agents making the right decisions. I see this becoming increasingly important as organisations adopt AI-assisted software development. Agent instructions alone are not a security boundary.
 
 ## 4. CI/CD – GitHub Actions
 
@@ -309,7 +309,7 @@ FastAPI 0.165.0 passed, 0.165.2 failed. CI could not download the blocked versio
 
 [Library verification](screenshots/lab4c-verification.png) / [Dependency gate](screenshots/lab4d-policy-gate.png) / [Actions runs](https://github.com/UlfAndreasson/chainguard-labs/actions)
 
-Customer: catch the problem before deployment, rather than opening remediation tickets after the fact.
+Both versions built and ran successfully, but only the CG version passed the vulnerability gate. For a customer, this means catching problems before deployment rather than opening remediation tickets afterwards.
 
 ## 5. Signing, SBOM, SLSA
 
@@ -442,6 +442,8 @@ failed to verify cosign signatures: no signatures found
 
 Policy only covers the test namespace and two Python repositories. Existing dashboards unaffected.
 
+Together with the CI gates, signature, SBOM and provenance verification in Labs 4–5, this shows how customers can introduce security controls throughout the pipeline, from dependency selection to deployment.
+
 ## 7. Workspaces + Checks
 
 Starter: 500 vCPU-hours/month each. One concurrent Workspace.
@@ -517,11 +519,13 @@ network-denied   curl: (6) Could not resolve host: pypi.org
 
 Initially no PR runs (permission / missing config diagnostics), then queued and eventually passed. No merge needed. Same destination, with and without egress allowlist; DNS failure observed, separate network policy decision logs not checked.
 
-Interesting for AI coding agents too – remote environment, controlled access and same development / CI tooling.
+With Workspaces I could develop and run the same app remotely. With Checks I tested both manual execution and automatic PR integration, with and without explicit network access. Particularly interesting given the security challenges around AI coding agents and traditional CI environments.
 
 ## My take so far
 
-More than just images with fewer CVEs. I can see how the products fit together:
+My biggest takeaway is that Chainguard is much more than container images with zero detected CVEs. It's about establishing trust and reducing risk across the software supply chain, while allowing developers to focus on building applications rather than maintaining infrastructure and fixing vulnerabilities.
+
+How I see the products fitting together:
 
 ```text
 Development / AI       MCP, Workspaces
@@ -532,7 +536,7 @@ Artifact trust         Signatures, SBOM, SLSA
 Deployment             Admission control
 ```
 
-From an SE perspective I'd start with a real customer problem, e.g. CVE remediation, measure the difference on their own workloads, then look at dependency risk and the wider build/deploy process. Less time spent maintaining images and fixing vulnerabilities; more time for developers.
+From a Sales Engineering perspective, I'd start with a tangible customer problem, such as container vulnerabilities, demonstrate measurable value on their own workloads, and then expand the conversation into Libraries, development environments and CI security. That's what I find particularly interesting, both from a technical and a GTM perspective.
 
 A few things to remember / look at next:
 - 0 CVEs = scanner result at that point, not zero risk.
