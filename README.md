@@ -147,66 +147,69 @@ Std and CG libs both had 52 CVEs. Same standard Python/OS base type; only the so
 
 ![Full CG dashboard](screenshots/m3-cg-full-dashboard.png)
 
-A – Standard Python + PyPI (in lab2/standard)
+Start in the repo root. All four directories have the app, Dockerfile and pinned requirements.
+
+**A – Standard Python + PyPI**
 
 ```bash
+cd lab2/standard
 docker build -f Dockerfile.standard -t lab2:standard .
 docker run -d --rm --name lab2-standard -p 127.0.0.1:8081:8080 lab2:standard
 docker scout quickview lab2:standard
-docker scout cves lab2:standard
 ```
 
-B – CG Python + PyPI (in lab2/cg-containers)
+**B – CG Python + PyPI**
 
 ```bash
-docker build --pull -f Dockerfile.cg -t lab2:cg-containers .
+cd ../cg-containers
+docker build -f Dockerfile.cg -t lab2:cg-containers .
 docker run -d --rm --name lab2-cg-containers -p 127.0.0.1:8082:8080 lab2:cg-containers
 docker scout quickview lab2:cg-containers
-docker scout cves lab2:cg-containers
 ```
 
 CG builder: latest-dev, runtime: latest, copy venv, UID 65532.
 
-C – Standard Python + CG Libraries (in lab2/cg-libraries)
+**CG Libraries authentication (C + D, once)**
 
 ```bash
-uv lock --no-cache
-uv sync --locked --no-dev --no-cache
-chainctl libraries verify --detailed .venv/
+eval "$(chainctl auth pull-token create --parent=andreasson.co.uk --repository=python --name=lab2-retest --ttl=24h --output=env)"
+export NETRC_CONTENTS="$(printf 'machine libraries.cgr.dev\nlogin %s\npassword %s\n' "$CHAINGUARD_PYTHON_IDENTITY_ID" "$CHAINGUARD_PYTHON_TOKEN")"
 ```
 
-D – CG Python + CG Libraries (in lab2/cg-full)
+Use a fresh token name if needed. BuildKit passes netrc as a secret, not an image layer.
 
-CG library downloads via BuildKit secret (netrc). Hit a Blinker hash mismatch – CG rebuild != PyPI wheel hash.
-
-```bash
-uv export --locked --no-emit-project --no-dev -o requirements.txt
-chainctl libraries update-hashes --parent=andreasson.co.uk --replace requirements.txt
-
-docker build --secret id=netrc,env=NETRC_CONTENTS -f Dockerfile.cg-full -t lab2:cg-full .
-docker run -d --rm --name lab2-cg-full -p 127.0.0.1:8084:8080 lab2:cg-full
-docker scout quickview lab2:cg-full
-```
-
-Hash checking kept on. Need to recheck uv.lock vs updated requirements.
-
-C – container build completed after copying the corrected requirements from D (in lab2/cg-libraries).
+**C – Standard Python + CG Libraries**
 
 ```bash
-cp ../cg-full/requirements.txt .
+cd ../cg-libraries
 docker build --secret id=netrc,env=NETRC_CONTENTS -f Dockerfile.cg-libraries -t lab2:cg-libraries .
 docker run -d --rm --name lab2-cg-libraries -p 127.0.0.1:8083:8080 lab2:cg-libraries
 docker scout quickview lab2:cg-libraries
 ```
 
-Final image verification (in a separate verification directory).
+**D – CG Python + CG Libraries**
 
 ```bash
+cd ../cg-full
+docker build --secret id=netrc,env=NETRC_CONTENTS -f Dockerfile.cg-full -t lab2:cg-full .
+docker run -d --rm --name lab2-cg-full -p 127.0.0.1:8084:8080 lab2:cg-full
+docker scout quickview lab2:cg-full
+unset NETRC_CONTENTS
+```
+
+Originally hit a Blinker hash mismatch in D. Used `chainctl libraries update-hashes --parent=andreasson.co.uk --replace requirements.txt`, then copied the corrected requirements to C. Both now have the same corrected hashes in GitHub; no need to redo this for a normal rebuild. Hash checking stays on. Lockfile consistency not rechecked.
+
+**Verify all four images**
+
+```bash
+cd "$(mktemp -d)"
 for variant in standard cg-containers cg-libraries cg-full; do
   docker save "lab2:$variant" -o "$variant.tar"
   chainctl libraries verify "docker-archive:$PWD/$variant.tar"
 done
 ```
+
+For detailed CVE output: `docker scout cves lab2:standard` (or any of the other tags). Stop earlier lab containers if their names or ports are already in use. These are replay steps using the saved files; original results below/above are from 7–8 Dec, not a new scan.
 
 Verified 7/9 via per-package SBOMs. MarkupSafe and python-dateutil not verified; dateutil 4.0.0 upstream. The CG index doesn't mean every package is CG-built.
 
