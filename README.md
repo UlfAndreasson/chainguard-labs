@@ -2,7 +2,7 @@
 
 Ulf Andreasson | 6–8 Dec 2026
 
-My objective wasn't just to understand the individual Chainguard products, but how they work together across the software development lifecycle and what value they bring to an enterprise customer. I built a small Python/Flask application as the foundation for most of my testing, with Claude and ChatGPT helping me with the code and troubleshooting.
+My objective was to look at Chainguard products, but also see how they work together and what value they bring to an enterprise customer. I stod up a small Python/Flask app for most of my testing, with Claude and ChatGPT helping me.
 
 Started with containers and CVEs, then moved on to libraries, policies, CI/CD, signing, Kubernetes and finally Workspaces and Checks.
 
