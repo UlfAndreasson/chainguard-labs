@@ -97,9 +97,7 @@ Used chainctl tokens / headersHelper for the authenticated MCP servers. Claude m
 
 ### Python dependencies
 
-uv = Python project/package manager (Astral, not Chainguard).
-
-`pyproject.toml` = dependencies + config. `uv.lock` = locked versions / sources / hashes. `.venv` = installed packages.
+Configured uv to use Chainguard Libraries instead of PyPI.
 
 ```toml
 [[tool.uv.index]]
@@ -112,15 +110,14 @@ authenticate = "always"
 ```bash
 uv lock --no-cache
 uv sync --locked --no-dev --no-cache
-
-uv tree --locked --no-dev
-uv pip check
 chainctl libraries verify --detailed .venv/
 ```
 
-Authenticated using a short-lived Python pull token. First M1 test: 8/9 app libs verified (dateutil 2.9.0.post0).
+Authenticated using a short-lived pull token. First M1 test: 8/9 libraries verified as CG-built.
 
-CG-built = securely rebuilt from source, not necessarily CVE-patched. Upstream fallback = original packages served through CG policy controls. [Remediated Libraries](https://edu.chainguard.dev/chainguard/libraries/policies-and-security/cve-remediation/) = selected CVE fixes backported to existing versions. Used the normal Python index above, not `python-remediated/simple/`. Remediation and [VEX](https://libraries.cgr.dev/openvex/v1/all.json) still to test.
+- **CG-built:** Securely rebuilt from source.
+- **Upstream:** Original packages served through CG policy controls.
+- **Remediated:** Libraries with backported CVE fixes (not tested yet).
 
 ### Same application, four different builds (M3)
 
