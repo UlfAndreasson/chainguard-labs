@@ -133,6 +133,8 @@ chainctl libraries verify --detailed .venv/
 
 Authenticated using a short-lived Python pull token. First M1 test: 8/9 app libs verified (dateutil 2.9.0.post0).
 
+CG-built = securely rebuilt from source, not necessarily CVE-patched. Upstream fallback = original packages served through CG policy controls. [Remediated Libraries](https://edu.chainguard.dev/chainguard/libraries/policies-and-security/cve-remediation/) = selected CVE fixes backported to existing versions. Used the normal Python index above, not `python-remediated/simple/`. Remediation and [VEX](https://libraries.cgr.dev/openvex/v1/all.json) still to test.
+
 ### Same application, four different builds (M3)
 
 Flask dashboard + date validation API. Python 3.15.2, Flask 3.1.3, dateutil 4.0.0. Same nine application library versions.
@@ -145,6 +147,8 @@ Flask dashboard + date validation API. Python 3.15.2, Flask 3.1.3, dateutil 4.0.
 | Verified CG app libs | 0/9 | 0/9 | 7/9 | 7/9 |
 
 52 -> 0 detected CVEs, 54% fewer image packages, 43% less image content (A vs D).
+
+A and C both had 52 CVEs. Same standard Python/OS base type; only the source of the nine app dependencies changed. None of the four packages with HIGH findings in Lab 4 (OpenSSL, msgpack, urllib3, setuptools) were among those nine. Haven't compared all 52 findings individually.
 
 ![Standard Scout](screenshots/m3-standard-scout.png)
 
@@ -218,38 +222,6 @@ Verified 7/9 via per-package SBOMs. MarkupSafe and python-dateutil not verified;
 ![Library verification](screenshots/m3-final-verification-cd.png)
 
 My main takeaway – Containers and Libraries solve different problems. A CG base helped with CVEs; Libraries gave control over dependency sources. Same app and versions, no application rewrite. Exact A/C and B/D base digest parity not confirmed.
-
-### Why 52 CVEs with CG Libraries as well?
-
-Good question from Tom during our discussion. C still uses the standard Debian-based Python image. Only the nine application dependencies changed source. Docker Scout scans the whole image, not just those nine libraries.
-
-From my later Lab 4 scan of the standard image (9 HIGH):
-
-| Package | HIGH CVEs |
-|---|---:|
-| OpenSSL | 3 |
-| msgpack | 3 |
-| urllib3 | 2 |
-| setuptools | 1 |
-
-None of these were among the nine app dependencies I switched to CG Libraries. I haven't mapped all 52 CVEs package by package in A and C, so can't say they were all identical findings.
-
-Three things to distinguish:
-
-- CG-built: rebuilt from source in a controlled build environment. A secure build doesn't necessarily fix vulnerable source code.
-- Upstream fallback: upstream artifacts served through CG policy controls. Not necessarily CG-built.
-- Remediated Libraries: selected HIGH/CRITICAL CVE fixes backported to supported versions, e.g. `flask==1.1.2+cgr.1` (documentation example, not my test).
-
-```text
-Used:       https://libraries.cgr.dev/python/simple/
-Not tested: https://libraries.cgr.dev/python-remediated/simple/
-```
-
-So no CVE reduction from changing the library source in this particular test, but 7/9 app libs verified as CG-built, plus dependency controls (tested cooldown in Lab 3). Remediation is a separate capability.
-
-Next test: pick a vulnerable Python dependency with an available remediated version, compare on the same base digest, check the advisory/VEX and scanner support.
-
-[CG docs – CVE remediation](https://edu.chainguard.dev/chainguard/libraries/policies-and-security/cve-remediation/) | [Public VEX feed](https://libraries.cgr.dev/openvex/v1/all.json)
 
 ## 3. Library policy + AI agents
 
