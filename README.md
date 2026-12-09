@@ -46,11 +46,7 @@ CG shell test failed as expected – no /bin/sh. Same Nginx functionality, fewer
 
 ### B. Small Python / Flask application
 
-Next: A small simple app rather than just a ready-made Nginx image. 
-
-- Standard Python base vs Chainguard multi-stage build.
-- Both used PyPI, not CG Libraries.
-- Same app, both /health endpoints worked.
+Next: A small simple app rather than just a ready-made Nginx image. Standard Python base vs Chainguard multi-stage build and both used PyPI, not CG Libraries. Same app, both /health endpoints worked.
 
 ```bash
 docker build -f Dockerfile.standard -t se-lab:standard .
