@@ -46,18 +46,12 @@ docker exec nginx-cg /bin/sh -c 'id'
 
 CG shell test failed as expected – no /bin/sh. Same Nginx functionality, fewer packages (~66% reduction), ~88% less image content, non-root by default.
 
-Free the ports for Lab 2:
-
-```bash
-docker stop nginx-standard nginx-cg
-```
-
 ### B. Small Python / Flask application
 
 Next: A small simple app rather than just a ready-made Nginx image. Standard Python base vs Chainguard multi-stage build and both used PyPI, not CG Libraries. Same app, both /health endpoints worked.
 
 ```bash
-cd "$LAB_ROOT/lab1"
+cd "lab1"
 
 docker build -f Dockerfile.standard -t se-lab:standard .
 docker run -d --rm --name se-lab-standard -p 127.0.0.1:8086:8080 se-lab:standard
