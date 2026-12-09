@@ -90,6 +90,13 @@ Customer: smaller attack surface, less image maintenance and CVE remediation. Ne
 brew install chainguard-dev/tap/chainctl uv
 chainctl auth login --social-login email
 chainctl auth configure-docker
+
+# Select your Chainguard org (name or ID)
+chainctl iam organizations list -o table
+printf 'Chainguard org: '
+read -r CG_ORG
+export CG_ORG
+
 chainctl libraries entitlements list --parent="$CG_ORG"
 ```
 Starter: Python, Java, JS, Go and .NET. CG + upstream.
