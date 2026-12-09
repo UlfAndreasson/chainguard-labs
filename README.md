@@ -10,7 +10,7 @@ Started with containers and CVEs, then moved on to libraries, policies, CI/CD, s
 
 ### A. Nginx – standard vs Chainguard
 
-Wanted to see the difference without changing the application. Pulled both images, started two containers and tested HTTP.
+Compared the standard Nginx image with Chainguard Nginx. Pulled both images, started two containers and tested HTTP.
 
 ```bash
 docker pull nginx:latest
