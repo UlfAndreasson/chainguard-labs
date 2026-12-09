@@ -106,8 +106,6 @@ claude mcp list
 
 Used chainctl tokens / headersHelper for the authenticated MCP servers. Claude made calls to all four. Libraries CVE API calls didn't work on my account.
 
-![MCP calls](screenshots/m1-mcp-calls.png)
-
 ### Python dependencies
 
 uv = Python project/package manager (Astral, not Chainguard).
