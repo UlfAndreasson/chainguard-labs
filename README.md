@@ -71,6 +71,15 @@ docker scout quickview se-lab:cg
 
 Multi-stage idea: install dependencies in the builder, keep the production runtime small. Don't ship the build tools just because they were needed to build the app.
 
+Where do the CVEs come from?
+- OS packages: Debian vs Wolfi (e.g. OpenSSL, glibc).
+- Python runtime and tooling: Python, pip and bundled libraries.
+- App dependencies: Flask, Jinja2, etc. Both builds used PyPI in this test.
+
+Later Lab 4 scan: 9 HIGH findings in standard Python – 3 OpenSSL (Debian), 3 msgpack, 2 urllib3 and 1 setuptools (Python packages). The latter three were not among my nine app dependencies; exact origin within the image not checked.
+
+In Lab 2, the CG multi-stage build used `python -m venv --without-pip /venv`, leaving builder pip tooling behind. Switching to CG Libraries alone doesn't replace the base OS or its bundled Python tooling.
+
 Customer: smaller attack surface, less image maintenance and CVE remediation. Need to check app compatibility (ports, permissions, shell and debugging tools). 0 CVEs does not mean all security policies pass.
 
 ## 2. Libraries + MCP
