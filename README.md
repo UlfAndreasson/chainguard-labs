@@ -198,9 +198,9 @@ for variant in standard cg-containers cg-libraries cg-full; do
 done
 ```
 
-For detailed CVE output: `docker scout cves lab2:standard` (or any of the other tags). Stop earlier lab containers if their names or ports are already in use. These are replay steps using the saved files; original results below/above are from 7–8 Dec, not a new scan.
+For detailed CVE output: `docker scout cves lab2:standard` (or any of the other tags). 
 
-Verified 7/9 via per-package SBOMs. MarkupSafe and python-dateutil not verified; dateutil 4.0.0 upstream. The CG index doesn't mean every package is CG-built.
+Verified 7/9 via per-package SBOMs. MarkupSafe and python-dateutil not verified; dateutil 4.0.0 upstream. 
 
 ![Library verification](screenshots/m3-final-verification-cd.png)
 
@@ -298,7 +298,7 @@ FastAPI 0.165.0 passed, 0.165.2 failed. CI could not download the blocked versio
 
 [Library verification](screenshots/lab4c-verification.png) / [Dependency gate](screenshots/lab4d-policy-gate.png) / [Actions runs](https://github.com/UlfAndreasson/chainguard-labs/actions)
 
-Both versions built and ran successfully, but only the CG version passed the vulnerability gate. For a customer, this means catching problems before deployment rather than opening remediation tickets afterwards.
+Both versions built and ran successfully, but only the CG version passed the vulnerability gate. This means, in real life, catching problems before deployment rather than opening tickets afterwards :-) 
 
 ## 5. Signing, SBOM, SLSA
 
