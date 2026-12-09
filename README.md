@@ -332,7 +332,7 @@ FastAPI 0.165.0 passed, 0.165.2 failed. CI could not download the blocked versio
 
 ![CVE gate](screenshots/lab4b-security-gate.png)
 
-Both versions built and ran successfully, but only the CG version passed the vulnerability gate. This means, in real life, catching problems before deployment rather than opening tickets afterwards :-) 
+Both versions built and ran successfully, but only the CG version passed the vulnerability gate. This means, in real life, catching problems before deployment rather than opening tickets afterwards
 
 ## 5. Signing, SBOM, SLSA
 
