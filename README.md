@@ -148,8 +148,6 @@ Flask dashboard + date validation API. Python 3.15.2, Flask 3.1.3, dateutil 4.0.
 
 A and C both had 52 CVEs. Same standard Python/OS base type; only the source of the nine app dependencies changed. None of the four packages with HIGH findings in Lab 4 (OpenSSL, msgpack, urllib3, setuptools) were among those nine. Haven't compared all 52 findings individually.
 
-![Standard Scout](screenshots/m3-standard-scout.png)
-
 ![Full CG dashboard](screenshots/m3-cg-full-dashboard.png)
 
 Dockerfiles: [standard](lab4/standard/Dockerfile.standard) | [CG full](lab4/cg-full/Dockerfile.cg-full)
