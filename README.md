@@ -8,8 +8,6 @@ Started with containers and CVEs, then moved on to libraries, policies, CI/CD, s
 
 Mac(s) with Docker Desktop (including Scout), Homebrew, GitHub CLI and Claude Code.
 
-Use the repo root as the starting point for each `cd "lab..."` command or block marked `# From repo root`. 
-
 ## 1. Containers (M1)
 
 ### A. Nginx – standard vs Chainguard
@@ -575,5 +573,3 @@ A few things to remember / look at next:
 - Factory and VEX, custom library policies, production signing.
 - CVE scan and signed provenance are different controls.
 - This was a lab, not a production deployment.
-
-[Short notes](LAB-NOTES.md) 
