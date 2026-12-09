@@ -8,27 +8,70 @@ I wanted to understand the different Chainguard products, how they fit together 
 
 Started with containers and CVEs, then moved on to libraries, policies, CI/CD, signing, Kubernetes and finally Workspaces and Checks.
 
-## 1. Containers
+## 1. Containers (M1)
 
-Nginx – same version (1.31.10), both returned HTTP 200.
+### A. Nginx – standard vs Chainguard
+
+Wanted to see the difference without changing the application. Pulled both images, started two containers and tested HTTP.
 
 ```bash
 docker pull nginx:latest
 docker pull chainguard/nginx:latest
+
+docker run -d --rm --name nginx-standard -p 8081:80 nginx:latest
+docker run -d --rm --name nginx-cg -p 8082:8080 chainguard/nginx:latest
+
+curl -I http://localhost:8081
+curl -I http://localhost:8082
+```
+
+Both HTTP 200, both Nginx 1.31.10. Different internal ports (80 vs 8080).
+
+```bash
 docker scout cves nginx:latest
 docker scout cves chainguard/nginx:latest
-docker inspect --format '{{.Config.User}}' nginx:latest
+
+docker inspect --format '{{.Config.User}}' nginx-standard
+docker inspect --format '{{.Config.User}}' nginx-cg
+docker exec nginx-standard /bin/sh -c 'id'
+docker exec nginx-cg /bin/sh -c 'id'
 ```
 
 | | Standard | CG |
 |---|---:|---:|
 | CVEs | 94 | 0 |
 | Packages | 235 | 79 |
-| Scout size | 62 MB | 7.3 MB |
+| Scout content size | 62 MB | 7.3 MB |
+| Default user | root | UID 65532 |
+| Shell | Yes | No |
 
-CG runtime: UID 65532, no shell. Also tried a small Flask app – 39 vs 0 CVEs. Both worked.
+CG shell test failed as expected – no /bin/sh. Same Nginx functionality, fewer packages (~66% reduction), ~88% less image content, non-root by default.
 
-Customer: smaller attack surface, less patching and image maintenance.
+### B. Small Python / Flask application
+
+Next: my own app rather than just a ready-made Nginx image.
+
+- Standard Python base vs Chainguard multi-stage build.
+- Both used PyPI, not CG Libraries.
+- Same app, both /health endpoints worked.
+
+```bash
+docker build -f Dockerfile.standard -t se-lab:standard .
+docker build -f Dockerfile.cg -t se-lab:cg .
+docker scout quickview se-lab:standard
+docker scout quickview se-lab:cg
+```
+
+| | Standard | CG base |
+|---|---:|---:|
+| CVEs | 39 | 0 |
+| Packages | 149 | 69 |
+| Scout health | D (50%) | B (78%) |
+| Scout policies passed | 3/7 | 5/7 |
+
+Multi-stage idea: install dependencies in the builder, keep the production runtime small. Don't ship the build tools just because they were needed to build the app.
+
+Customer: smaller attack surface, less image maintenance and CVE remediation. Need to check app compatibility (ports, permissions, shell and debugging tools). 0 CVEs does not mean all security policies pass.
 
 ## 2. Libraries + MCP
 
@@ -117,6 +160,38 @@ Verified 7/9 via per-package SBOMs. MarkupSafe and python-dateutil not verified;
 ![Library verification](screenshots/m3-final-verification-cd.png)
 
 My main takeaway – Containers and Libraries solve different problems. A CG base helped with CVEs; Libraries gave control over dependency sources. Same app and versions, no application rewrite. Exact A/C and B/D base digest parity not confirmed.
+
+### Why 52 CVEs with CG Libraries as well?
+
+Good question from Tom during our discussion. C still uses the standard Debian-based Python image. Only the nine application dependencies changed source. Docker Scout scans the whole image, not just those nine libraries.
+
+From my later Lab 4 scan of the standard image (9 HIGH):
+
+| Package | HIGH CVEs |
+|---|---:|
+| OpenSSL | 3 |
+| msgpack | 3 |
+| urllib3 | 2 |
+| setuptools | 1 |
+
+None of these were among the nine app dependencies I switched to CG Libraries. I haven't mapped all 52 CVEs package by package in A and C, so can't say they were all identical findings.
+
+Three things to distinguish:
+
+- CG-built: rebuilt from source in a controlled build environment. A secure build doesn't necessarily fix vulnerable source code.
+- Upstream fallback: upstream artifacts served through CG policy controls. Not necessarily CG-built.
+- Remediated Libraries: selected HIGH/CRITICAL CVE fixes backported to supported versions, e.g. `flask==1.1.2+cgr.1` (documentation example, not my test).
+
+```text
+Used:       https://libraries.cgr.dev/python/simple/
+Not tested: https://libraries.cgr.dev/python-remediated/simple/
+```
+
+So no CVE reduction from changing the library source in this particular test, but 7/9 app libs verified as CG-built, plus dependency controls (tested cooldown in Lab 3). Remediation is a separate capability.
+
+Next test: pick a vulnerable Python dependency with an available remediated version, compare on the same base digest, check the advisory/VEX and scanner support.
+
+[CG docs – CVE remediation](https://edu.chainguard.dev/chainguard/libraries/policies-and-security/cve-remediation/) | [Public VEX feed](https://libraries.cgr.dev/openvex/v1/all.json)
 
 ## 3. Library policy + AI agents
 
