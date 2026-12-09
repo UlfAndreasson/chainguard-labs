@@ -105,13 +105,9 @@ claude mcp list
 
 Same token/headersHelper setup for cg-oci (`https://cgr.dev/mcp`) and cgr-skills (`https://skills.cgr.dev/mcp`). In Claude, ask about the available CG Python images and your Libraries entitlements using MCP.
 
-![MCP calls](screenshots/m1-mcp-calls.png)
-
 ### Python dependencies
 
-Configured uv to use Chainguard Libraries instead of PyPI (already in `lab2/m1/pyproject.toml`).
-
-Authenticate once for Labs 2–4 (refresh when the token expires):
+Configured uv to use Chainguard Libraries instead of PyPI 
 
 ```bash
 eval "$(chainctl auth pull-token create --parent="$CG_ORG" --repository=python --name="lab-$(date +%s)" --ttl=24h --output=env)"
@@ -119,7 +115,6 @@ export UV_INDEX_CHAINGUARD_USERNAME="$CHAINGUARD_PYTHON_IDENTITY_ID"
 export UV_INDEX_CHAINGUARD_PASSWORD="$CHAINGUARD_PYTHON_TOKEN"
 export NETRC_CONTENTS="$(printf 'machine libraries.cgr.dev\nlogin %s\npassword %s\n' "$CHAINGUARD_PYTHON_IDENTITY_ID" "$CHAINGUARD_PYTHON_TOKEN")"
 ```
-
 Keep these values in your shell, not in Git.
 
 ```toml
